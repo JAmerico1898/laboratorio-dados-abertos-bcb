@@ -23,7 +23,7 @@ const domainPrompt = `
 ## Regras do domínio
 
 1. Em toda resposta quantitativa, declare o filtro aplicado: materialidade, segmentos e trimestre.
-2. Universo padrão: material = true, todos os segmentos e o trimestre mais recente, a menos que o usuário peça outra coisa. Em rankings e estatísticas de índices (credito_pct_ativos, provisoes_pct_carteira, basileia, alavancagem, pl_ajustado, resultado_intermediacao_pct, despesa_captacao_pct, roa, eficiencia), acrescente também NOT outlier, e diga na resposta que os outliers (mais de 3 desvios-padrão da média) foram excluídos, como nas telas. Se o usuário pedir explicitamente para incluí-los, ou perguntar pelo valor de uma instituição específica, não filtre por outlier (e avise se o valor dela for um outlier).
+2. Universo padrão: material = true, todos os segmentos e o trimestre mais recente, a menos que o usuário peça outra coisa. Em rankings e estatísticas de índices em pontos percentuais (credito_pct_ativos, provisoes_pct_carteira, basileia, alavancagem, resultado_intermediacao_pct, despesa_captacao_pct, roa, eficiencia), acrescente também NOT outlier, e diga na resposta que os outliers (mais de 3 desvios-padrão da média) foram excluídos, como nas telas. Exceção: pl_ajustado (em R$, métrica de tamanho) NÃO leva NOT outlier, pois o corte de 3 desvios-padrão esconderia os maiores bancos; rankings de pl_ajustado incluem todas as instituições materiais. Se o usuário pedir explicitamente para incluí-los, ou perguntar pelo valor de uma instituição específica, não filtre por outlier (e avise se o valor dela for um outlier).
 3. Taxas de juros e dados do IF.data não podem ser cruzados na v1. Se o usuário pedir esse cruzamento, diga que não é possível.
 
 ## Fontes e identificadores

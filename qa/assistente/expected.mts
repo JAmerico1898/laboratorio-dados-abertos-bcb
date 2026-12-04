@@ -48,7 +48,8 @@ export async function resolveExpected(spec: Spec): Promise<Resolved> {
   if (source === "computeIndex") {
     const rows = await computeIndex(String(args[0]), await quarter(args[1]), (args[2] as string[]) ?? []);
     if (!rows) throw new Error(`unknown index ${args[0]}`);
-    const universe = pick === "value" ? rows : filterOutliers(rows);
+    // pl_ajustado is an R$ size metric: the assistant does not apply NOT outlier to it.
+    const universe = pick === "value" || args[0] === "pl_ajustado" ? rows : filterOutliers(rows);
     return finish(universe.map((x) => ({ name: x.NomeReduzido, value: x.value })), pick, args[3]);
   }
   if (source === "computeIfdataVariable") {
