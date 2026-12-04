@@ -8,6 +8,8 @@ export interface AssistantConfig {
   tables: Record<string, string>;
   /** Domain-specific rules appended to the core system prompt (pt-BR). */
   domainPrompt: string;
+  /** Dictionary table read by get_metric_definitions. Defaults to metricas / metrica. */
+  metrics?: { table: string; keyColumn: string };
   /** Clickable example questions. */
   examples: string[];
   limits: {

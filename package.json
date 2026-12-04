@@ -11,6 +11,7 @@
     "test": "tsx --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.9.0",
     "@duckdb/node-api": "^2.0.1-r.1",
     "class-variance-authority": "^0.7.1",

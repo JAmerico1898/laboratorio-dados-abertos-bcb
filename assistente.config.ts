@@ -57,6 +57,7 @@ export const assistantConfig: AssistantConfig = {
     metricas: table("metricas"),
   },
   domainPrompt,
+  metrics: { table: "metricas", keyColumn: "metrica" },
   examples: [
     "Quais são os 10 maiores bancos por ativo total no último trimestre?",
     "Qual a Basileia dos cinco maiores bancos?",
