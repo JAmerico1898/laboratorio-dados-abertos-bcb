@@ -10,7 +10,7 @@ import {
   PLOTLY_FONT,
   PLOTLY_HOVERLABEL,
 } from "@/lib/chart-theme";
-import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -71,10 +71,11 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
   return (
     <>
       <div className="mb-4">
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <label htmlFor="chart-modality" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Modalidade
         </label>
         <select
+          id="chart-modality"
           value={selectedMod}
           onChange={(e) => setSelectedMod(e.target.value)}
           className="h-10 w-full rounded-lg border border-input bg-card px-4 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -87,7 +88,7 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
         </select>
       </div>
 
-      {isLoading && <SkeletonBox className="h-[400px]" />}
+      {isLoading && <Skeleton className="rounded-xl h-[400px]" />}
 
       {!isLoading && chartData.x.length > 0 && (
         <>

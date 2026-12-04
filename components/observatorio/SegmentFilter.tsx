@@ -56,7 +56,7 @@ export default function SegmentFilter({
                   />
                   <span>
                     <span
-                      className="font-mono font-bold"
+                      className="font-sans tabular-nums font-bold"
                       style={{ color: SEGMENT_COLORS[seg] }}
                     >
                       {seg}
@@ -76,13 +76,13 @@ export default function SegmentFilter({
           return (
             <label
               key={seg}
-              className="flex cursor-pointer items-center gap-1.5 rounded-pill border bg-card px-3 py-1.5 font-mono text-xs font-bold text-muted-foreground transition-all has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              className="flex cursor-pointer items-center gap-1.5 rounded-pill border bg-card px-3 py-1.5 font-sans tabular-nums text-xs font-bold text-muted-foreground transition-all has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
               style={
                 isChecked
                   ? {
                       borderColor: color,
                       backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-                      color,
+                      color: `color-mix(in srgb, ${color} 80%, var(--foreground))`,
                     }
                   : undefined
               }

@@ -25,7 +25,7 @@ interface Top20TableProps {
 const MEDALS = ["🏆", "🥈", "🥉"];
 
 const HEAD =
-  "h-auto bg-muted px-4 py-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary";
+  "h-auto bg-muted px-4 py-3.5 font-sans tabular-nums text-[10px] font-bold uppercase tracking-wider text-primary";
 
 export default function Top20Table({
   data,
@@ -60,7 +60,7 @@ export default function Top20Table({
               const barWidth = maxSaldo > 0 ? (Math.abs(inst.Saldo) / maxSaldo) * 100 : 0;
               return (
                 <TableRow key={inst.CodInst}>
-                  <TableCell className="px-4 py-3 text-center font-mono text-sm font-bold text-muted-foreground">
+                  <TableCell className="px-4 py-3 text-center font-sans tabular-nums text-sm font-bold text-muted-foreground">
                     {i < 3 ? MEDALS[i] : `${i + 1}`}
                   </TableCell>
                   <TableCell className="whitespace-normal px-4 py-3">
@@ -74,12 +74,12 @@ export default function Top20Table({
                   <TableCell className="px-4 py-3">
                     <SegmentPill segment={inst.Segmento} />
                   </TableCell>
-                  <TableCell className="px-4 py-3 text-right font-mono text-sm font-bold text-foreground">
+                  <TableCell className="px-4 py-3 text-right font-sans tabular-nums text-sm font-bold text-foreground">
                     {formatBRL(Math.abs(inst.Saldo))}
                   </TableCell>
                   <TableCell className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <span className="w-14 text-right font-mono text-xs font-semibold text-primary">
+                      <span className="w-14 text-right font-sans tabular-nums text-xs font-semibold text-primary">
                         {pct.toFixed(2)}%
                       </span>
                       <div className="h-2.5 w-24 overflow-hidden rounded-full bg-muted">

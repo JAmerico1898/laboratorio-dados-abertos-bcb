@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 import DorlingCartogram from "@/components/charts/DorlingCartogram";
-import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Metric } from "@/components/observatorio/SummaryMetrics";
 import {
   Table,
@@ -18,7 +18,7 @@ import { REGION_COLORS } from "@/lib/chart-theme";
 import type { IFDataResponse, QuarterResponse } from "@/lib/types";
 
 const HEAD =
-  "h-auto bg-muted px-4 py-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary";
+  "h-auto bg-muted px-4 py-3.5 font-sans tabular-nums text-[10px] font-bold uppercase tracking-wider text-primary";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -53,10 +53,10 @@ export default function CartogramaClient() {
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <SkeletonBox key={i} className="h-20" />
+            <Skeleton key={i} className="rounded-xl h-20" />
           ))}
         </div>
-        <SkeletonBox className="h-[500px]" />
+        <Skeleton className="rounded-xl h-[500px]" />
       </div>
     );
   }
@@ -130,7 +130,7 @@ export default function CartogramaClient() {
                 const medals = ["🥇", "🥈", "🥉"];
                 return (
                   <TableRow key={r.name}>
-                    <TableCell className="px-4 py-3 text-center font-mono text-sm font-bold text-muted-foreground">
+                    <TableCell className="px-4 py-3 text-center font-sans tabular-nums text-sm font-bold text-muted-foreground">
                       {i < 3 ? medals[i] : `${i + 1}`}
                     </TableCell>
                     <TableCell className="px-4 py-3">
@@ -144,10 +144,10 @@ export default function CartogramaClient() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-mono text-sm font-bold text-foreground">
+                    <TableCell className="px-4 py-3 text-right font-sans tabular-nums text-sm font-bold text-foreground">
                       {formatBRL(r.value)}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-right font-mono text-xs font-semibold text-primary">
+                    <TableCell className="px-4 py-3 text-right font-sans tabular-nums text-xs font-semibold text-primary">
                       {pct.toFixed(1)}%
                     </TableCell>
                     <TableCell className="px-3 py-3">

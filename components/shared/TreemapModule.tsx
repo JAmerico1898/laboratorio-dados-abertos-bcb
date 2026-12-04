@@ -8,7 +8,7 @@ import SummaryMetrics from "@/components/observatorio/SummaryMetrics";
 import TreemapChart from "@/components/charts/TreemapChart";
 import Top20Table from "@/components/observatorio/Top20Table";
 import SearchInput from "@/components/observatorio/SearchInput";
-import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Segment } from "@/lib/types";
 
 interface VarOption {
@@ -48,7 +48,7 @@ export default function TreemapModule({
   const currentVar = variables.find((v) => v.key === variable) ?? variables[0];
 
   return (
-    <Suspense fallback={<SkeletonBox className="h-[650px]" />}>
+    <Suspense fallback={<Skeleton className="rounded-xl h-[650px]" />}>
       <VariableSelector
         variables={variables}
         selected={variable}
@@ -64,10 +64,10 @@ export default function TreemapModule({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <SkeletonBox key={i} className="h-20" />
+              <Skeleton key={i} className="rounded-xl h-20" />
             ))}
           </div>
-          <SkeletonBox className="h-[400px] lg:h-[650px]" />
+          <Skeleton className="rounded-xl h-[400px] lg:h-[650px]" />
         </div>
       ) : data ? (
         <>

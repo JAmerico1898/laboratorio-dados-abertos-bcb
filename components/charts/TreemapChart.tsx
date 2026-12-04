@@ -100,6 +100,7 @@ export default function TreemapChart({
 
   return (
     <div
+      role="group"
       aria-label={`Treemap de ${variableLabel}`}
       className="relative h-[400px] w-full overflow-hidden lg:h-[650px]"
     >

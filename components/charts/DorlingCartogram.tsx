@@ -48,10 +48,10 @@ export default function DorlingCartogram({
     <div className="relative">
       {/* Total display */}
       <div className="mb-2 text-center">
-        <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+        <div className="font-sans tabular-nums text-[11px] uppercase tracking-widest text-muted-foreground">
           Crédito Total por Região
         </div>
-        <div className="font-mono text-2xl font-bold text-primary">
+        <div className="font-sans tabular-nums text-2xl font-bold text-primary">
           {formatBRL(total)}
         </div>
       </div>
@@ -108,7 +108,7 @@ export default function DorlingCartogram({
                 x={r.cx}
                 y={r.cy - 8}
                 textAnchor="middle"
-                className="pointer-events-none font-mono font-bold"
+                className="pointer-events-none font-sans tabular-nums font-bold"
                 fill={CHART_COLORS.onFill}
                 fontSize={Math.max(11, Math.min(15, r.radius / 6))}
                 opacity={
@@ -126,7 +126,7 @@ export default function DorlingCartogram({
                 x={r.cx}
                 y={r.cy + 10}
                 textAnchor="middle"
-                className="pointer-events-none font-mono font-bold"
+                className="pointer-events-none font-sans tabular-nums font-bold"
                 fill={CHART_COLORS.onFill}
                 fontSize={Math.max(9, Math.min(13, r.radius / 7))}
                 opacity={
@@ -144,7 +144,7 @@ export default function DorlingCartogram({
                 x={r.cx}
                 y={r.cy + 25}
                 textAnchor="middle"
-                className="pointer-events-none font-mono"
+                className="pointer-events-none font-sans tabular-nums"
                 fill={CHART_COLORS.onFill}
                 fontSize={Math.max(8, Math.min(11, r.radius / 8))}
                 opacity={

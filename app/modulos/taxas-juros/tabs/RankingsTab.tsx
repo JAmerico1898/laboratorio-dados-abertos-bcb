@@ -1,6 +1,6 @@
 "use client";
 
-import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -12,7 +12,7 @@ import {
 import type { RankingsResponse, RankingEntry } from "@/lib/types";
 
 const HEAD =
-  "h-auto bg-muted px-4 py-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary";
+  "h-auto bg-muted px-4 py-3.5 font-sans tabular-nums text-[10px] font-bold uppercase tracking-wider text-primary";
 
 function RankingTable({
   rows,
@@ -37,13 +37,13 @@ function RankingTable({
         <TableBody>
           {rows.map((row, i) => (
             <TableRow key={i}>
-              <TableCell className="px-4 py-3 text-center font-mono text-sm text-muted-foreground">
+              <TableCell className="px-4 py-3 text-center font-sans tabular-nums text-sm text-muted-foreground">
                 {i + 1}
               </TableCell>
               <TableCell className="whitespace-normal px-4 py-3 text-sm font-bold text-foreground">
                 {String(row.InstituicaoFinanceira ?? "—")}
               </TableCell>
-              <TableCell className={`px-4 py-3 text-right font-mono text-sm font-bold ${toneClass}`}>
+              <TableCell className={`px-4 py-3 text-right font-sans tabular-nums text-sm font-bold ${toneClass}`}>
                 {Number(row.TaxaJurosAoAno ?? 0).toFixed(2)}
               </TableCell>
             </TableRow>
@@ -68,7 +68,7 @@ export default function RankingsTab({ data, isLoading, error }: RankingsTabProps
           Carregando rankings de taxas de juros...
         </p>
         {Array.from({ length: 3 }).map((_, i) => (
-          <SkeletonBox key={i} className="h-64" />
+          <Skeleton key={i} className="rounded-xl h-64" />
         ))}
       </div>
     );
@@ -112,7 +112,7 @@ export default function RankingsTab({ data, isLoading, error }: RankingsTabProps
                 ({totalIFs} IFs)
               </span>
               {refDate && (
-                <span className="ml-auto font-mono text-xs text-muted-foreground">
+                <span className="ml-auto font-sans tabular-nums text-xs text-muted-foreground">
                   📅 <span className="font-bold text-primary">{refDate}</span>
                 </span>
               )}

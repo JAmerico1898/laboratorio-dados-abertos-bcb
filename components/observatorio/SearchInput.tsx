@@ -51,7 +51,7 @@ export default function SearchInput({ data }: SearchInputProps) {
                 className="flex items-center justify-between border-b px-4 py-2.5 last:border-b-0"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="font-sans tabular-nums text-xs text-muted-foreground">
                     #{rank}
                   </span>
                   <div>
@@ -67,7 +67,7 @@ export default function SearchInput({ data }: SearchInputProps) {
                 </div>
                 <div className="flex items-center gap-3">
                   <SegmentPill segment={inst.Segmento} />
-                  <span className="font-mono text-sm font-bold text-foreground">
+                  <span className="font-sans tabular-nums text-sm font-bold text-foreground">
                     {formatBRL(inst.Saldo)}
                   </span>
                 </div>

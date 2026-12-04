@@ -57,7 +57,7 @@ function SegCard({
     <div className="mb-2.5 rounded-xl border bg-card px-5 py-4">
       <div className="flex items-center gap-2.5">
         <span
-          className="inline-block rounded-md px-2.5 py-0.5 font-mono text-sm font-bold text-white"
+          className="inline-block rounded-md px-2.5 py-0.5 font-sans tabular-nums text-sm font-bold text-white"
           style={{ backgroundColor: color }}
         >
           {seg}
@@ -242,7 +242,7 @@ export default function SobrePage() {
               href="https://dadosabertos.bcb.gov.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="text-primary underline"
             >
               dadosabertos.bcb.gov.br
             </a>

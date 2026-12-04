@@ -3,46 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @theme {
-  --color-bg-primary: var(--bg-primary);
-  --color-bg-card: var(--bg-card);
-  --color-bg-card-hover: var(--bg-card-hover);
-  --color-bg-surface: var(--bg-surface);
-
-  --color-line: var(--border-color);
-  --color-border-hover: var(--border-hover);
-
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted: var(--text-muted);
-
-  --color-accent-cyan: var(--accent-cyan);
-  --color-accent-cyan-dim: var(--accent-cyan-dim);
-  --color-accent-emerald: var(--accent-emerald);
-  --color-accent-rose: var(--accent-rose);
-  --color-accent-amber: var(--accent-amber);
-  --color-accent-violet: var(--accent-violet);
-
-  /* Legacy aliases (removed in phase 6): display = Manrope, mono = Inter with tabular figures. */
-  --font-display: var(--font-manrope), sans-serif;
-  --font-mono: var(--font-inter), sans-serif;
-  --font-mono--font-feature-settings: "tnum";
-
   --container-container: 1200px;
-
-  --radius-card: 16px;
   --radius-pill: 99px;
-
-  /* Tailwind v3 compat: v3 gave text-xs..text-4xl absolute line-heights (rem);
-     v4 uses ratios, which change wherever a rule overrides font-size
-     (e.g. .top20-table td). Pinned so the stack upgrade has no visual change. */
-  --text-xs--line-height: 1rem;
-  --text-sm--line-height: 1.25rem;
-  --text-base--line-height: 1.5rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl--line-height: 2rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl--line-height: 2.5rem;
 }
 
 @layer base {
@@ -55,205 +17,30 @@
   html {
     @apply font-sans;
   }
-}
-
-@utility hub-card {
-  @apply relative overflow-hidden rounded-card border border-line bg-bg-card p-5;
-  min-height: 170px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  &::before {
-    content: '';
-    @apply absolute left-0 right-0 top-0 h-[2px] opacity-0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--accent-cyan),
-      transparent
-    );
-    transition: opacity 0.3s;
-  }
-  &:hover {
-    @apply border-border-hover bg-bg-card-hover;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 32px rgba(34, 211, 238, 0.06);
-  }
-  &:hover::before {
-    opacity: 1;
-  }
-}
-
-@utility var-card {
-  /* ── Variable Selector Cards ── */
-  @apply rounded-[14px] border-2 border-line bg-bg-card p-4 text-center;
-  transition: all 0.25s ease;
-  &.selected {
-    border-color: var(--accent-cyan);
-    background: rgba(34, 211, 238, 0.08);
-    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
-  }
-}
-
-@utility selected {
-  &.var-card {
-    border-color: var(--accent-cyan);
-    background: rgba(34, 211, 238, 0.08);
-    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
-  }
-}
-
-@utility seg-pill {
-  /* ── Segment Pill ── */
-  @apply inline-block rounded-pill px-3 py-1 font-mono text-[11px] font-bold;
-  letter-spacing: 0.03em;
-}
-
-@utility badge-treemap {
-  /* ── Badge Variants ── */
-  background: rgba(34, 211, 238, 0.12);
-  color: var(--accent-cyan);
-}
-
-@utility badge-barras {
-  background: rgba(251, 191, 36, 0.12);
-  color: var(--accent-amber);
-}
-
-@utility badge-cartograma {
-  background: rgba(52, 211, 153, 0.12);
-  color: var(--accent-emerald);
-}
-
-@utility badge-custom {
-  background: rgba(167, 139, 250, 0.12);
-  color: var(--accent-violet);
-}
-
-@utility top20-table {
-  /* ── Top 20 Table ── */
-  @apply w-full overflow-hidden rounded-[12px] border border-line bg-bg-card;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-family: var(--font-inter), sans-serif;
-  & th {
-    @apply border-b border-line bg-bg-surface px-4 py-3.5 text-left font-mono text-[10px] font-bold uppercase tracking-wider;
-    color: var(--accent-cyan);
-  }
-  & td {
-    @apply px-4 py-3 align-middle text-[13px];
-    border-bottom: 1px solid rgba(34, 211, 238, 0.06);
-  }
-  & tbody tr:hover {
-    background: rgba(34, 211, 238, 0.06);
-  }
-  & tbody tr:last-child td {
-    border-bottom: none;
-  }
-}
-
-@utility api-badge {
-  /* ── API Badge ── */
-  @apply mb-4 inline-flex items-center gap-1.5 rounded-pill border border-line px-4 py-1.5 font-mono text-[11px] font-bold tracking-wider;
-  color: var(--accent-cyan);
-  background: var(--accent-cyan-dim);
-  &::before {
-    content: '';
-    @apply h-1.5 w-1.5 rounded-full;
-    background: var(--accent-cyan);
-    box-shadow: 0 0 8px var(--accent-cyan);
-  }
-}
-
-@utility metric-card {
-  /* ── Metric Card ── */
-  @apply rounded-[12px] border border-line bg-bg-card p-4;
-}
-
-@utility metric-value {
-  @apply font-mono text-xl font-bold;
-  color: var(--accent-cyan);
-}
-
-@utility metric-label {
-  @apply font-display text-xs font-medium uppercase tracking-wider;
-  color: var(--text-muted);
-}
-
-@layer utilities {
-  /* ── CSS Variables — Dark Cyan Financial Terminal Theme ── */
-  :root {
-    --bg-primary: #0a0f1a;
-    --bg-card: #111827;
-    --bg-card-hover: #1a2332;
-    --bg-surface: #0d1321;
-    --border-color: rgba(34, 211, 238, 0.12);
-    --border-hover: rgba(34, 211, 238, 0.3);
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-muted: #64748b;
-    --accent-cyan: #22d3ee;
-    --accent-cyan-dim: rgba(34, 211, 238, 0.15);
-    --accent-emerald: #34d399;
-    --accent-rose: #fb7185;
-    --accent-amber: #fbbf24;
-    --accent-violet: #a78bfa;
-  }
-
-  /* ── Base ── */
-  body {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-family: var(--font-inter), sans-serif;
-  }
-
-  /* ── Typography ── */
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    font-family: var(--font-display);
+    @apply font-heading;
     color: inherit;
     letter-spacing: -0.02em;
   }
-
-  /* ── Scrollbar ── */
+  *:focus-visible {
+    @apply outline-hidden;
+    box-shadow: 0 0 0 2px var(--ring);
+    border-radius: 4px;
+  }
   ::-webkit-scrollbar {
     width: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--bg-primary);
+    background: var(--background);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border-color);
+    background: var(--border);
     border-radius: 3px;
-  }
-
-  /* ── Hub Cards ── */
-}
-
-@layer utilities {
-  /* ── Landing Page — Glass & Hero ── */
-  .glass-card {
-    background: rgba(21, 26, 33, 0.4);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(114, 117, 125, 0.1);
-  }
-  .hero-gradient {
-    background: radial-gradient(
-      circle at 50% -20%,
-      rgba(133, 173, 255, 0.12) 0%,
-      rgba(10, 14, 20, 0) 70%
-    );
-  }
-
-  /* ── Focus Indicators (Accessibility) ── */
-}
-@layer base {
-  *:focus-visible {
-    @apply outline-hidden;
-    box-shadow: 0 0 0 2px var(--accent-cyan);
-    border-radius: 4px;
   }
 }
 

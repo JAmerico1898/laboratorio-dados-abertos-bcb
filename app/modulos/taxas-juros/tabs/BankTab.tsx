@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -20,7 +20,7 @@ interface BankModality {
 }
 
 const HEAD =
-  "h-auto bg-muted px-4 py-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary";
+  "h-auto bg-muted px-4 py-3.5 font-sans tabular-nums text-[10px] font-bold uppercase tracking-wider text-primary";
 
 export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
   const [banks, setBanks] = useState<string[]>([]);
@@ -110,7 +110,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
         <p className="animate-pulse text-sm text-muted-foreground">
           Carregando lista de instituições...
         </p>
-        <SkeletonBox className="h-12" />
+        <Skeleton className="rounded-xl h-12" />
       </div>
     );
   }
@@ -188,7 +188,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
               <p className="animate-pulse text-sm text-muted-foreground">
                 Buscando taxas...
               </p>
-              <SkeletonBox className="h-48" />
+              <Skeleton className="rounded-xl h-48" />
             </div>
           ) : bankData.length > 0 ? (
             <div className="overflow-hidden rounded-xl border bg-card">
@@ -206,10 +206,10 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
                       <TableCell className="whitespace-normal px-4 py-3 text-sm font-bold text-foreground">
                         {row.modName}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right font-mono text-sm font-bold text-foreground">
+                      <TableCell className="px-4 py-3 text-right font-sans tabular-nums text-sm font-bold text-foreground">
                         {row.rate.toFixed(2)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-center font-mono text-sm font-semibold text-primary">
+                      <TableCell className="px-4 py-3 text-center font-sans tabular-nums text-sm font-semibold text-primary">
                         {row.rank}º de {row.total}
                       </TableCell>
                     </TableRow>

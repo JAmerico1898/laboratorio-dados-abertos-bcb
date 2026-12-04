@@ -6,10 +6,10 @@ export default function SegmentPill({ segment }: { segment: string }) {
   const color = SEGMENT_COLORS[segment as Segment] ?? "var(--muted-foreground)";
   return (
     <Badge
-      className="font-mono font-bold tracking-wide"
+      className="font-sans tabular-nums font-bold tracking-wide"
       style={{
         backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-        color,
+        color: `color-mix(in srgb, ${color} 80%, var(--foreground))`,
       }}
     >
       {segment}
