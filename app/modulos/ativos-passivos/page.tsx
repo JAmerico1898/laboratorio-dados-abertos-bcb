@@ -9,7 +9,9 @@ export default function AtivosPassivosPage() {
         title="Ativos e Passivos"
         subtitle="Ativo Total, Crédito, Captações e Patrimônio Líquido"
       />
-      <Client />
+      <div className="legacy-dark">
+        <Client />
+      </div>
     </>
   );
 }

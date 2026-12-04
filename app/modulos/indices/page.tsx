@@ -9,7 +9,9 @@ export default function IndicesPage() {
         title="Índices Financeiros"
         subtitle="Barras horizontais comparando instituições por indicadores de Ativos, Capital e Resultado"
       />
-      <Client />
+      <div className="legacy-dark">
+        <Client />
+      </div>
     </>
   );
 }

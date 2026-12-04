@@ -9,7 +9,9 @@ export default function FeedbackPage() {
         title="Sugestões e Feedback"
         subtitle="Encontrou um bug, tem uma ideia ou quer tirar uma dúvida? Envie aqui."
       />
-      <FeedbackForm />
+      <div className="legacy-dark">
+        <FeedbackForm />
+      </div>
     </>
   );
 }

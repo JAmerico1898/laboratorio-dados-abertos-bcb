@@ -2,7 +2,7 @@
 
 import useSWR from "swr";
 import DorlingCartogram from "@/components/charts/DorlingCartogram";
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import { SkeletonBox } from "@/components/observatorio/Skeleton";
 import { formatBRL } from "@/lib/formatting";
 import { REGION_CENTROIDS } from "@/lib/constants";
 import type { IFDataResponse, QuarterResponse } from "@/lib/types";

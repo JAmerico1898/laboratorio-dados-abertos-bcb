@@ -105,6 +105,7 @@ export default function SobrePage() {
         subtitle="Fontes de dados, metodologia, segmentação e referências"
       />
 
+      <div className="legacy-dark">
       <Section title="📡 Fonte de Dados">
         <p className="text-sm leading-relaxed text-text-secondary">
           Os dados utilizados neste aplicativo são obtidos diretamente do{" "}
@@ -250,6 +251,7 @@ export default function SobrePage() {
           </div>
         </div>
       </Section>
+      </div>
     </>
   );
 }

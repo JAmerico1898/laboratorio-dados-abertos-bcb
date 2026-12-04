@@ -1,6 +1,6 @@
 "use client";
 
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import { SkeletonBox } from "@/components/observatorio/Skeleton";
 import type { RankingsResponse, RankingEntry } from "@/lib/types";
 
 function RankingTable({

@@ -9,7 +9,9 @@ export default function CreditoRegiaoPage() {
         title="Crédito por Região"
         subtitle="Carteira de crédito por região geográfica"
       />
-      <Client />
+      <div className="legacy-dark">
+        <Client />
+      </div>
     </>
   );
 }

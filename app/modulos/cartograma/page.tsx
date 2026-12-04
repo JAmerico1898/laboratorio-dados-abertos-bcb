@@ -9,7 +9,9 @@ export default function CartogramaPage() {
         title="Cartograma — Crédito por Região"
         subtitle="Mapa do Brasil com regiões proporcionais ao volume de crédito"
       />
-      <Client />
+      <div className="legacy-dark">
+        <Client />
+      </div>
     </>
   );
 }

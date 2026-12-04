@@ -4,7 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import PlotlyChart from "@/components/charts/PlotlyChart";
 import { MODALITIES } from "@/lib/constants";
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import { SkeletonBox } from "@/components/observatorio/Skeleton";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 

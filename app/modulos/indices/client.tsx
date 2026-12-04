@@ -3,10 +3,10 @@
 import { useState, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import useSWR from "swr";
-import SegmentFilter from "@/components/ui/SegmentFilter";
+import SegmentFilter from "@/components/observatorio/SegmentFilter";
 import HBarChart from "@/components/charts/HBarChart";
-import { SkeletonBox } from "@/components/ui/Skeleton";
-import SegmentPill from "@/components/ui/SegmentPill";
+import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import SegmentPill from "@/components/observatorio/SegmentPill";
 import { INDICES, DEFAULT_SEGMENTS } from "@/lib/constants";
 import { formatBRL, formatPct } from "@/lib/formatting";
 import type { Segment, IndicesResponse, QuarterResponse } from "@/lib/types";

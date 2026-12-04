@@ -1,4 +1,4 @@
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import { SkeletonBox } from "@/components/observatorio/Skeleton";
 
 export default function Loading() {
   return (

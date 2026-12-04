@@ -9,7 +9,9 @@ export default function CreditoPJPage() {
         title="Crédito Pessoa Jurídica"
         subtitle="Capital de Giro, Investimento, Recebíveis e mais"
       />
-      <Client />
+      <div className="legacy-dark">
+        <Client />
+      </div>
     </>
   );
 }

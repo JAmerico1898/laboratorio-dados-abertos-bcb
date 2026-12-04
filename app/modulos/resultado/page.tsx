@@ -9,7 +9,9 @@ export default function ResultadoPage() {
         title="Resultado"
         subtitle="Demonstração de Resultado — Anualizado (4 trimestres)"
       />
-      <Client />
+      <div className="legacy-dark">
+        <Client />
+      </div>
     </>
   );
 }

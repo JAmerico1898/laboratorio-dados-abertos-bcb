@@ -2,13 +2,13 @@
 
 import { Suspense } from "react";
 import { useModuleData } from "@/hooks/useModuleData";
-import VariableSelector from "@/components/ui/VariableSelector";
-import SegmentFilter from "@/components/ui/SegmentFilter";
-import SummaryMetrics from "@/components/ui/SummaryMetrics";
+import VariableSelector from "@/components/observatorio/VariableSelector";
+import SegmentFilter from "@/components/observatorio/SegmentFilter";
+import SummaryMetrics from "@/components/observatorio/SummaryMetrics";
 import TreemapChart from "@/components/charts/TreemapChart";
-import Top20Table from "@/components/ui/Top20Table";
-import SearchInput from "@/components/ui/SearchInput";
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import Top20Table from "@/components/observatorio/Top20Table";
+import SearchInput from "@/components/observatorio/SearchInput";
+import { SkeletonBox } from "@/components/observatorio/Skeleton";
 import type { Segment } from "@/lib/types";
 
 interface VarOption {

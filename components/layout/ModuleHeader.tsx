@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface ModuleHeaderProps {
   icon: string;
@@ -13,20 +15,23 @@ export default function ModuleHeader({
 }: ModuleHeaderProps) {
   return (
     <div className="mb-6">
-      <Link
-        href="/"
-        className="mb-4 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-text-secondary no-underline transition-colors hover:border-border-hover hover:text-accent-cyan"
+      <Button
+        variant="outline"
+        nativeButton={false}
+        render={<Link href="/" />}
+        className="mb-4 text-muted-foreground no-underline hover:text-primary"
       >
-        ← Hub
-      </Link>
+        <ArrowLeftIcon />
+        Hub
+      </Button>
       <div className="flex items-center gap-3.5">
-        <span className="rounded-[14px] bg-accent-cyan-dim p-2.5 text-3xl">
-          {icon}
-        </span>
+        <span className="rounded-xl bg-accent p-2.5 text-3xl">{icon}</span>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            {title}
+          </h1>
           {subtitle && (
-            <p className="text-sm text-text-muted">{subtitle}</p>
+            <p className="text-sm text-muted-foreground">{subtitle}</p>
           )}
         </div>
       </div>
