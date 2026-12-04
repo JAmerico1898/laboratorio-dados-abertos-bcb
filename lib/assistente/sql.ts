@@ -7,10 +7,12 @@
 // 2. DuckDB's own parser (extractStatements) must find exactly one
 //    statement, and the prepared statement's type must be SELECT. This
 //    catches what a keyword scan cannot (e.g. "SELECT 1; DROP ...").
-// 3. Engine level: after the tables are loaded into memory,
-//    enable_external_access=false and lock_configuration=true, so file,
-//    network, ATTACH and extension access fail inside DuckDB and cannot be
-//    re-enabled. Those DuckDB errors are reported as "SQL não permitido".
+// 3. Engine level: tables are VIEWs over read_parquet (not materialized, so
+//    resident memory stays tiny and memory_limit can be small). allowed_paths
+//    is set to exactly those parquet files, then enable_external_access=false
+//    and lock_configuration=true: every other file, network, ATTACH and
+//    extension access fails inside DuckDB and cannot be re-enabled. Those
+//    DuckDB errors are reported as "SQL não permitido".
 // Execution is wrapped as SELECT <bounded cols> FROM (<sql>) LIMIT 201. After
 // QUERY_TIMEOUT_MS the caller gets a "tempo limite" error at once and the
 // query is interrupted; DuckDB may need a moment to unwind (e.g. while
@@ -99,13 +101,18 @@ async function createRunner(tables: Record<string, string>): Promise<SqlRunner> 
   const instance = await DuckDBInstance.create(":memory:");
   const setup = await instance.connect();
   try {
+    await setup.run(
+      `SET memory_limit='${MEMORY_LIMIT}'; SET threads=${THREADS}; SET temp_directory='';`,
+    );
+    const paths: string[] = [];
     for (const [name, file] of Object.entries(tables)) {
       if (!IDENTIFIER.test(name)) throw new Error(`Invalid table name: ${name}`);
-      const p = file.replace(/\\/g, "/");
-      await setup.run(`CREATE TABLE ${name} AS SELECT * FROM read_parquet(${quoteLiteral(p)})`);
+      const p = quoteLiteral(file.replace(/\\/g, "/"));
+      paths.push(p);
+      await setup.run(`CREATE VIEW ${name} AS SELECT * FROM read_parquet(${p})`);
     }
     await setup.run(
-      `SET memory_limit='${MEMORY_LIMIT}'; SET threads=${THREADS}; SET temp_directory='';` +
+      `SET allowed_paths=[${paths.join(", ")}];` +
         " SET enable_external_access=false; SET lock_configuration=true;",
     );
   } finally {
@@ -276,6 +283,11 @@ function mapError(err: unknown): Error {
     /disabled (by|through) configuration|configuration has been locked/.test(message)
   ) {
     return new GuardError(message.split("\n")[0]);
+  }
+  if (message.startsWith("Out of Memory")) {
+    return new Error(
+      "Consulta grande demais: excedeu o limite de memória. Filtre mais, agregue antes de juntar tabelas ou use LIMIT.",
+    );
   }
   return err instanceof Error ? err : new Error(message);
 }

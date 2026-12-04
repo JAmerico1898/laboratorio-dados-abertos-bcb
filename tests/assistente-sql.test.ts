@@ -142,7 +142,7 @@ describe("SQL runner", () => {
     const t0 = Date.now();
     await assert.rejects(
       runner.runQuery("SELECT count(*) FROM range(1000000000) a, range(1000000000) b"),
-      /tempo limite|Out of Memory/,
+      /tempo limite|grande demais/,
     );
     assert.ok(Date.now() - t0 < 6000, `took ${Date.now() - t0} ms`);
     const r = await runner.runQuery("SELECT 42 AS x");
@@ -176,6 +176,9 @@ describe("SQL runner", () => {
     assert.match(m, /^4\d\d\.\d MiB$/);
     assert.equal(t, 2);
     assert.equal(d, "");
+    const p = await runner.runQuery("SELECT current_setting('allowed_paths') AS p");
+    assert.ok(String(p.rows[0][0]).includes("fatos_if.parquet"));
+    assert.ok(!String(p.rows[0][0]).includes("package.json"));
   });
 
   test("is a singleton per tables map", async () => {
@@ -191,5 +194,72 @@ describe("SQL runner", () => {
     assert.match(text, /202406/);
     assert.match(text, /ativo_total/);
     assert.match(text, /basileia/);
+  });
+});
+
+describe("SQL runner on the real curated tables", () => {
+  const DIR = path.join(process.cwd(), "data", "assistente");
+  const real = Object.fromEntries(
+    ["fatos_if", "taxas", "metricas"].map((t) => [t, path.join(DIR, `${t}.parquet`)]),
+  );
+  let r: Runner;
+
+  before(async () => {
+    r = await getSqlRunner(real);
+  });
+
+  async function timed(sql: string) {
+    const t0 = Date.now();
+    const res = await r.runQuery(sql);
+    const ms = Date.now() - t0;
+    assert.ok(ms < 3000, `${sql}: took ${ms} ms`);
+    assert.ok(res.rows.length > 0, `${sql}: no rows`);
+    return res;
+  }
+
+  test("runs realistic queries", async () => {
+    await timed(
+      "SELECT instituicao, avg(taxa_mes) FROM taxas WHERE modalidade ILIKE '%cheque%' AND frequencia='semanal' GROUP BY 1 ORDER BY 2 LIMIT 10",
+    );
+    await timed(
+      "SELECT * FROM (SELECT modalidade, instituicao, taxa_mes, row_number() OVER (PARTITION BY modalidade ORDER BY taxa_mes) AS rn FROM taxas) WHERE rn <= 3",
+    );
+    await timed(
+      "SELECT nome, valor FROM fatos_if WHERE metrica='basileia' AND material ORDER BY valor DESC",
+    );
+    const join = await timed(
+      `SELECT a.nome, a.valor AS atual, b.valor AS anterior
+       FROM fatos_if a JOIN fatos_if b
+         ON a.fonte = b.fonte AND a.cod_inst = b.cod_inst AND a.metrica = b.metrica
+       WHERE a.metrica = 'ativo_total' AND a.trimestre = 202606 AND b.trimestre = 202603
+       ORDER BY a.valor DESC LIMIT 10`,
+    );
+    assert.equal(join.rows.length, 10);
+  });
+
+  test("keeps resident memory small", async () => {
+    const m = await r.runQuery("SELECT sum(memory_usage_bytes) AS b FROM duckdb_memory()");
+    assert.ok(Number(m.rows[0][0]) < 64 * 1024 * 1024, `resident ${m.rows[0][0]} bytes`);
+  });
+
+  test("denies files outside the allowlist", async () => {
+    const data = path.join(process.cwd(), "data").split(path.sep).join("/");
+    for (const sql of [
+      "SELECT * FROM read_csv('package.json')",
+      `SELECT * FROM read_parquet('${data}/cadastro_202606.parquet')`,
+      `SELECT * FROM '${data}/assistente/../cadastro_202606.parquet'`,
+      `SELECT * FROM read_parquet('${data}/assistente/*.parquet')`,
+      `SELECT * FROM glob('${data}/*')`,
+    ]) {
+      await assert.rejects(r.runQuery(sql), /^Error: SQL não permitido/, sql);
+    }
+  });
+
+  test("describes the real tables", async () => {
+    const t0 = Date.now();
+    const text = await r.describe();
+    assert.ok(Date.now() - t0 < 5000, `describe took ${Date.now() - t0} ms`);
+    assert.match(text, /Tabela taxas \(2\d{6} linhas\)/);
+    assert.match(text, /trimestre INTEGER — valores: \d{6}/);
   });
 });
