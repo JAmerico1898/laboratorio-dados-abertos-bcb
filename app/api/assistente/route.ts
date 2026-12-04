@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { Redis } from "@upstash/redis";
 import { assistantConfig } from "@/assistente.config";
 import { checkHistory, runAgent } from "@/lib/assistente/agent";
-import { createLimits, resolveSalt } from "@/lib/assistente/limits";
+import { costUsd, createLimits, resolveSalt } from "@/lib/assistente/limits";
 import { getSqlRunner } from "@/lib/assistente/sql";
 import type { ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -117,6 +117,8 @@ export async function POST(req: Request) {
           const r = await runAgent({ client, config: assistantConfig, history, runner, emit, signal: abort.signal });
           console.info("[assistente] usage", JSON.stringify({ ...r.usage, toolCalls: r.toolCalls, ok: !r.error, aborted: !!r.aborted }));
           outcome = { ...outcome, sqls: r.sqls, ok: !r.error && !r.aborted, ...(r.aborted ? { aborted: true } : {}), usage: r.usage };
+          // Eval-only: lets qa/assistente/run-evals.mts compute per-question cost. Never set in production.
+          if (process.env.ASSISTENTE_EVAL === "1") emit({ type: "usage", usd: costUsd(r.usage, assistantConfig.pricing) });
           if (r.error) throw r.error;
         }
       } catch (err) {

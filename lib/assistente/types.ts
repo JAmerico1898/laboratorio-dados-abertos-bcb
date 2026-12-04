@@ -55,6 +55,8 @@ export type StreamEvent =
       code: "limite_ip" | "limite_dia" | "limite_mes" | "conversa_longa" | "interno";
       message: string;
     }
+  /** Only sent when the server runs with ASSISTENTE_EVAL=1 (eval runner cost measurement). */
+  | { type: "usage"; usd: number }
   | { type: "done" };
 
 export type ChatTurn = { role: "user" | "assistant"; text: string };
