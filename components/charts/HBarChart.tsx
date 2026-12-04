@@ -18,7 +18,7 @@ interface HBarChartProps {
 export default function HBarChart({ data, format }: HBarChartProps) {
   if (data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-[12px] border border-border bg-bg-card">
+      <div className="flex h-64 items-center justify-center rounded-[12px] border border-line bg-bg-card">
         <span className="text-text-muted">Nenhum dado encontrado</span>
       </div>
     );

@@ -62,8 +62,8 @@ export default function SegmentFilter({
           onClick={() => setHelpOpen((v) => !v)}
           className="flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold leading-none transition-colors hover:brightness-110"
           style={{
-            borderColor: "var(--accent, #2563eb)",
-            backgroundColor: "var(--accent, #2563eb)",
+            borderColor: "#2563eb",
+            backgroundColor: "#2563eb",
             color: "#fff",
           }}
         >
@@ -76,7 +76,7 @@ export default function SegmentFilter({
             className="absolute left-0 top-full z-20 mt-1 w-[min(28rem,90vw)] rounded-md border p-3 shadow-lg"
             style={{
               borderColor: "var(--border-color)",
-              backgroundColor: "var(--background, #fff)",
+              backgroundColor: "#fff",
             }}
           >
             <ul className="space-y-2 text-xs leading-snug text-text-secondary">

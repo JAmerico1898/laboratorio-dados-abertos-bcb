@@ -71,7 +71,7 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
         <select
           value={selectedMod}
           onChange={(e) => setSelectedMod(e.target.value)}
-          className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-hidden"
+          className="w-full rounded-[10px] border border-line bg-bg-card px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-hidden"
         >
           {mods.map((m) => (
             <option key={m.slug} value={m.slug}>

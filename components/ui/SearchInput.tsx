@@ -33,7 +33,7 @@ export default function SearchInput({ data }: SearchInputProps) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Buscar instituição..."
-        className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 font-display text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
+        className="w-full rounded-[10px] border border-line bg-bg-card px-4 py-2.5 font-display text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
       />
       {debouncedQuery && (
         <p className="mt-1 text-xs text-text-muted" aria-live="polite">
@@ -41,7 +41,7 @@ export default function SearchInput({ data }: SearchInputProps) {
         </p>
       )}
       {results.length > 0 && (
-        <div className="mt-2 max-h-64 overflow-y-auto rounded-[12px] border border-border bg-bg-card">
+        <div className="mt-2 max-h-64 overflow-y-auto rounded-[12px] border border-line bg-bg-card">
           {results.slice(0, 20).map((inst) => {
             const rank = data.findIndex((d) => d.CodInst === inst.CodInst) + 1;
             return (

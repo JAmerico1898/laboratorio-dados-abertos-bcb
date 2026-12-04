@@ -5,7 +5,7 @@ import NavLinks from "./NavLinks";
 
 export default function TopBar() {
   return (
-    <header className="border-b border-border bg-bg-surface">
+    <header className="border-b border-line bg-bg-surface">
       <div className="mx-auto max-w-container px-4 py-3">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 no-underline">

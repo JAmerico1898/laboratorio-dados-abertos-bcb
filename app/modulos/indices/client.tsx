@@ -90,7 +90,7 @@ export default function IndicesClient() {
                   className={`rounded-[10px] px-4 py-2 text-sm font-semibold transition-all ${
                     isActive
                       ? "bg-linear-to-br from-accent-cyan to-cyan-600 text-bg-primary"
-                      : "border border-border bg-bg-card text-text-primary hover:border-border-hover hover:text-accent-cyan"
+                      : "border border-line bg-bg-card text-text-primary hover:border-border-hover hover:text-accent-cyan"
                   }`}
                 >
                   {def.label}
@@ -101,7 +101,7 @@ export default function IndicesClient() {
         </div>
       ))}
 
-      <div className="my-4 border-t border-border" />
+      <div className="my-4 border-t border-line" />
 
       <SegmentFilter selected={segments} onChange={setSegments} />
 

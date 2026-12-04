@@ -24,7 +24,7 @@ export default function TreemapChart({
 }: TreemapChartProps) {
   if (data.length === 0) {
     return (
-      <div className="flex h-[400px] items-center justify-center rounded-[12px] border border-border bg-bg-card lg:h-[650px]">
+      <div className="flex h-[400px] items-center justify-center rounded-[12px] border border-line bg-bg-card lg:h-[650px]">
         <span className="text-text-muted">Nenhum dado encontrado</span>
       </div>
     );

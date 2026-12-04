@@ -79,7 +79,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 rounded-[12px] border border-border px-7 py-6">
+    <div className="mb-5 rounded-[12px] border border-line px-7 py-6">
       <h3 className="mb-3.5 border-b pb-2 text-lg font-bold text-accent-cyan">
         {title}
       </h3>

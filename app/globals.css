@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @theme {
   --color-bg-primary: var(--bg-primary);
@@ -6,7 +8,7 @@
   --color-bg-card-hover: var(--bg-card-hover);
   --color-bg-surface: var(--bg-surface);
 
-  --color-border: var(--border-color);
+  --color-line: var(--border-color);
   --color-border-hover: var(--border-hover);
 
   --color-text-primary: var(--text-primary);
@@ -20,8 +22,10 @@
   --color-accent-amber: var(--accent-amber);
   --color-accent-violet: var(--accent-violet);
 
-  --font-display: var(--font-display), sans-serif;
-  --font-mono: var(--font-mono), monospace;
+  /* Legacy aliases (removed in phase 6): display = Manrope, mono = Inter with tabular figures. */
+  --font-display: var(--font-manrope), sans-serif;
+  --font-mono: var(--font-inter), sans-serif;
+  --font-mono--font-feature-settings: "tnum";
 
   --container-container: 1200px;
 
@@ -41,26 +45,20 @@
   --text-4xl--line-height: 2.5rem;
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
   }
 }
 
 @utility hub-card {
-  @apply relative overflow-hidden rounded-card border border-border bg-bg-card p-5;
+  @apply relative overflow-hidden rounded-card border border-line bg-bg-card p-5;
   min-height: 170px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   &::before {
@@ -86,7 +84,7 @@
 
 @utility var-card {
   /* ── Variable Selector Cards ── */
-  @apply rounded-[14px] border-2 border-border bg-bg-card p-4 text-center;
+  @apply rounded-[14px] border-2 border-line bg-bg-card p-4 text-center;
   transition: all 0.25s ease;
   &.selected {
     border-color: var(--accent-cyan);
@@ -132,12 +130,12 @@
 
 @utility top20-table {
   /* ── Top 20 Table ── */
-  @apply w-full overflow-hidden rounded-[12px] border border-border bg-bg-card;
+  @apply w-full overflow-hidden rounded-[12px] border border-line bg-bg-card;
   border-collapse: separate;
   border-spacing: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-inter), sans-serif;
   & th {
-    @apply border-b border-border bg-bg-surface px-4 py-3.5 text-left font-mono text-[10px] font-bold uppercase tracking-wider;
+    @apply border-b border-line bg-bg-surface px-4 py-3.5 text-left font-mono text-[10px] font-bold uppercase tracking-wider;
     color: var(--accent-cyan);
   }
   & td {
@@ -154,7 +152,7 @@
 
 @utility api-badge {
   /* ── API Badge ── */
-  @apply mb-4 inline-flex items-center gap-1.5 rounded-pill border border-border px-4 py-1.5 font-mono text-[11px] font-bold tracking-wider;
+  @apply mb-4 inline-flex items-center gap-1.5 rounded-pill border border-line px-4 py-1.5 font-mono text-[11px] font-bold tracking-wider;
   color: var(--accent-cyan);
   background: var(--accent-cyan-dim);
   &::before {
@@ -167,7 +165,7 @@
 
 @utility metric-card {
   /* ── Metric Card ── */
-  @apply rounded-[12px] border border-border bg-bg-card p-4;
+  @apply rounded-[12px] border border-line bg-bg-card p-4;
 }
 
 @utility metric-value {
@@ -198,15 +196,13 @@
     --accent-rose: #fb7185;
     --accent-amber: #fbbf24;
     --accent-violet: #a78bfa;
-    --font-display: 'Space Grotesk', sans-serif;
-    --font-mono: 'Space Mono', monospace;
   }
 
   /* ── Base ── */
   body {
     background: var(--bg-primary);
     color: var(--text-primary);
-    font-family: var(--font-display);
+    font-family: var(--font-inter), sans-serif;
   }
 
   /* ── Typography ── */
@@ -266,4 +262,72 @@
     box-shadow: 0 0 0 2px var(--accent-cyan);
     border-radius: 4px;
   }
+}
+
+/* ── shadcn tokens (light theme, observatórios palette) ── */
+@theme inline {
+  --font-heading: var(--font-manrope);
+  --font-sans: var(--font-inter);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0e7490;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #5c6b7f;
+  --accent: #ecfeff;
+  --accent-foreground: #0f172a;
+  --destructive: #be123c;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0e7490;
+  --positive: #047857;
+  --warning: #a3560a;
+  /* Placeholder categorical palette; validated values land in phase 5 (lib/chart-theme.ts). */
+  --chart-1: #0e7490;
+  --chart-2: #047857;
+  --chart-3: #a3560a;
+  --chart-4: #be123c;
+  --chart-5: #5c6b7f;
+  --radius: 0.75rem;
 }

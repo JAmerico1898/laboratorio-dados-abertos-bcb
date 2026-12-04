@@ -56,7 +56,7 @@ export default function TaxasJurosClient() {
   return (
     <>
       {/* Segment toggle */}
-      <div className="mb-4 flex gap-1 rounded-[12px] border border-border bg-bg-surface p-1">
+      <div className="mb-4 flex gap-1 rounded-[12px] border border-line bg-bg-surface p-1">
         {SEGMENTS.map((seg) => (
           <button
             key={seg.key}
@@ -73,7 +73,7 @@ export default function TaxasJurosClient() {
       </div>
 
       {/* Tab bar */}
-      <div className="mb-6 flex gap-1 rounded-[12px] border border-border bg-bg-surface p-1">
+      <div className="mb-6 flex gap-1 rounded-[12px] border border-line bg-bg-surface p-1">
         {TABS.map((tab) => (
           <button
             key={tab.key}

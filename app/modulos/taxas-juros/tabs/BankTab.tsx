@@ -135,12 +135,12 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
               setOpen(false);
             }
           }}
-          className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
+          className="w-full rounded-[10px] border border-line bg-bg-card px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
         />
         {open && (
           <ul
             role="listbox"
-            className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-[10px] border border-border bg-bg-card shadow-lg"
+            className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-[10px] border border-line bg-bg-card shadow-lg"
           >
             {suggestions.length > 0 ? (
               suggestions.map((b) => (
