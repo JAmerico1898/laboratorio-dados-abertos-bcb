@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
-import { runAgent } from "@/lib/assistente/agent";
+import { checkHistory, MAX_ASSISTANT_CHARS, MAX_HISTORY_CHARS, runAgent } from "@/lib/assistente/agent";
 import type { SqlRunner } from "@/lib/assistente/sql";
 import type { AssistantConfig, ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -66,9 +66,19 @@ function fakeClient(next: (params: Record<string, unknown>, call: number) => Scr
 
 const userTurn = (text: string): ChatTurn => ({ role: "user", text });
 
-async function run(client: Anthropic, history: ChatTurn[]) {
+async function run(client: Anthropic, history: ChatTurn[], signal?: AbortSignal, onEvent?: () => void) {
   const events: StreamEvent[] = [];
-  const out = await runAgent({ client, config, history, runner, emit: (e) => events.push(e) });
+  const out = await runAgent({
+    client,
+    config,
+    history,
+    runner,
+    signal,
+    emit: (e) => {
+      events.push(e);
+      onEvent?.();
+    },
+  });
   return { events, out };
 }
 
@@ -121,5 +131,54 @@ describe("runAgent", () => {
     assert.equal(calls.length, 0);
     assert.equal(events.length, 1);
     assert.ok(events[0].type === "error" && events[0].code === "conversa_longa");
+  });
+
+  test("stops calling the API after abort", async () => {
+    const { client, calls } = fakeClient(() => toolTurn("t" + Math.random()));
+    const ac = new AbortController();
+    await run(client, [userTurn("oi")], ac.signal, () => ac.abort());
+    assert.equal(calls.length, 1);
+  });
+
+  test("returns partial usage and sqls when a later call throws", async () => {
+    const { client } = fakeClient((_p, i) => {
+      if (i === 1) throw new Error("boom");
+      return toolTurn("t1");
+    });
+    const { out } = await run(client, [userTurn("oi")]);
+    assert.ok(out.error instanceof Error);
+    assert.equal(out.usage.input, 10);
+    assert.deepEqual(out.sqls, ["SELECT 1 AS n"]);
+    assert.equal(out.toolCalls, 1);
+  });
+
+  test("truncates long assistant turns before sending", async () => {
+    const { client, calls } = fakeClient(() => textTurn("ok"));
+    await run(client, [userTurn("a"), { role: "assistant", text: "x".repeat(MAX_ASSISTANT_CHARS + 500) }, userTurn("b")]);
+    const msgs = calls[0].messages as { content: string }[];
+    assert.equal(msgs[1].content.length, MAX_ASSISTANT_CHARS);
+  });
+});
+
+describe("checkHistory", () => {
+  const lim = { maxTurns: 20 };
+  const alt = (users: number): ChatTurn[] => {
+    const h: ChatTurn[] = [];
+    for (let i = 0; i < users; i++) h.push(userTurn("q"), { role: "assistant", text: "a" });
+    h.pop();
+    return h;
+  };
+  test("alternation violations are invalid", () => {
+    assert.equal(checkHistory([userTurn("a"), userTurn("b")], lim), "invalid");
+    assert.equal(checkHistory([{ role: "assistant", text: "a" }, userTurn("b")], lim), "invalid");
+    assert.equal(checkHistory([userTurn("a"), { role: "assistant", text: "b" }], lim), "invalid");
+  });
+  test("20 user turns pass, 21 are too long", () => {
+    assert.equal(checkHistory(alt(20), lim), null);
+    assert.equal(checkHistory(alt(21), lim), "conversa_longa");
+  });
+  test("total characters are capped", () => {
+    const h = [userTurn("a"), { role: "assistant" as const, text: "x".repeat(MAX_HISTORY_CHARS) }, userTurn("b")];
+    assert.equal(checkHistory(h, lim), "conversa_longa");
   });
 });

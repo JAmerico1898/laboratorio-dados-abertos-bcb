@@ -1,7 +1,7 @@
 // Thin adapter: wires assistente.config.ts into the domain-agnostic agent loop.
 import Anthropic from "@anthropic-ai/sdk";
 import { assistantConfig } from "@/assistente.config";
-import { runAgent } from "@/lib/assistente/agent";
+import { checkHistory, runAgent } from "@/lib/assistente/agent";
 import { getSqlRunner } from "@/lib/assistente/sql";
 import type { ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -19,10 +19,13 @@ function parseHistory(body: unknown): ChatTurn[] | null {
   for (const t of h) {
     const turn = t as { role?: unknown; text?: unknown };
     if (turn?.role !== "user" && turn?.role !== "assistant") return null;
-    if (typeof turn.text !== "string" || !turn.text.trim() || turn.text.length > MAX_TURN_CHARS) return null;
+    if (typeof turn.text !== "string" || !turn.text.trim()) return null;
+    // Assistant turns are truncated by runAgent, not rejected.
+    if (turn.role === "user" && turn.text.length > MAX_TURN_CHARS) return null;
   }
   const turns = h as ChatTurn[];
-  return turns[turns.length - 1].role === "user" ? turns : null;
+  // Alternation/ends-with-user violations are 400; "too long" is reported by runAgent as conversa_longa.
+  return checkHistory(turns, assistantConfig.limits) === "invalid" ? null : turns;
 }
 
 // TODO(Task 9): replace with real IP/daily/monthly limit checks. Returns an error event to block, or null to allow.
@@ -44,6 +47,8 @@ export async function POST(req: Request) {
   const blocked = await guard();
   const enc = new TextEncoder();
   let closed = false;
+  const abort = new AbortController();
+  req.signal.addEventListener("abort", () => abort.abort());
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -62,8 +67,9 @@ export async function POST(req: Request) {
           client ??= new Anthropic(); // reads ANTHROPIC_API_KEY
           runnerPromise ??= getSqlRunner(assistantConfig.tables);
           const runner = await runnerPromise;
-          const r = await runAgent({ client, config: assistantConfig, history, runner, emit });
-          console.info("[assistente] usage", JSON.stringify({ ...r.usage, toolCalls: r.toolCalls }));
+          const r = await runAgent({ client, config: assistantConfig, history, runner, emit, signal: abort.signal });
+          console.info("[assistente] usage", JSON.stringify({ ...r.usage, toolCalls: r.toolCalls, ok: !r.error }));
+          if (r.error) throw r.error;
         }
       } catch (err) {
         // Log the class/status only: never the key or a raw stack to the client.
@@ -75,6 +81,7 @@ export async function POST(req: Request) {
     },
     cancel() {
       closed = true;
+      abort.abort();
     },
   });
 

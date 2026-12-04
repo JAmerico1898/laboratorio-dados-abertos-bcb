@@ -7,9 +7,38 @@ import { executeTool, TOOLS } from "./tools";
 import type { AssistantConfig, ChatTurn, StreamEvent } from "./types";
 
 export type AgentUsage = { input: number; output: number; cacheWrite: number; cacheRead: number };
-export type AgentResult = { usage: AgentUsage; sqls: string[]; toolCalls: number };
+export type AgentResult = {
+  usage: AgentUsage;
+  sqls: string[];
+  toolCalls: number;
+  /** Set when an API call failed partway; usage/sqls hold what was spent before that. */
+  error?: unknown;
+};
 
 const MAX_OUTPUT_TOKENS = 16000;
+/** Longer earlier answers are truncated before being sent back to the model. */
+export const MAX_ASSISTANT_CHARS = 8000;
+export const MAX_HISTORY_CHARS = 100_000;
+
+/**
+ * Pure structural check of a history that already has the right shape.
+ * "invalid": must alternate, start and end with a user turn (HTTP 400).
+ * "conversa_longa": too many turns or too many characters.
+ */
+export function checkHistory(
+  history: ChatTurn[],
+  limits: { maxTurns: number },
+): "invalid" | "conversa_longa" | null {
+  if (history.length === 0) return "invalid";
+  for (let i = 0; i < history.length; i++) {
+    if (history[i].role !== (i % 2 === 0 ? "user" : "assistant")) return "invalid";
+  }
+  if (history[history.length - 1].role !== "user") return "invalid";
+  const users = history.filter((t) => t.role === "user").length;
+  if (users > limits.maxTurns || history.length > 2 * limits.maxTurns - 1) return "conversa_longa";
+  const chars = history.reduce((n, t) => n + t.text.length, 0);
+  return chars > MAX_HISTORY_CHARS ? "conversa_longa" : null;
+}
 
 // The schema text is static per runner; describe() once, not per request.
 const schemaCache = new WeakMap<SqlRunner, Promise<string>>();
@@ -29,37 +58,58 @@ export async function runAgent(args: {
   history: ChatTurn[];
   runner: SqlRunner;
   emit: (e: StreamEvent) => void;
+  signal?: AbortSignal;
 }): Promise<AgentResult> {
-  const { client, config, history, runner, emit } = args;
+  const { client, config, history, runner, emit, signal } = args;
   const usage: AgentUsage = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
   const sqls: string[] = [];
   let toolCalls = 0;
 
   // Must happen before any API call.
-  if (history.filter((t) => t.role === "user").length > config.limits.maxTurns) {
-    emit({
-      type: "error",
-      code: "conversa_longa",
-      message: "Esta conversa ficou longa demais. Inicie uma nova conversa para continuar.",
-    });
+  const problem = checkHistory(history, config.limits);
+  if (problem) {
+    emit(
+      problem === "conversa_longa"
+        ? {
+            type: "error",
+            code: "conversa_longa",
+            message: "Esta conversa ficou longa demais. Inicie uma nova conversa para continuar.",
+          }
+        : { type: "error", code: "interno", message: "Histórico de conversa inválido." },
+    );
     return { usage, sqls, toolCalls };
   }
 
+  try {
+    await loop();
+  } catch (err) {
+    if (!signal?.aborted) return { usage, sqls, toolCalls, error: err };
+  }
+  return { usage, sqls, toolCalls };
+
+  async function loop() {
   const system = buildSystemPrompt(config, await schemaFor(runner));
-  const messages: Anthropic.MessageParam[] = history.map((t) => ({ role: t.role, content: t.text }));
+  const messages: Anthropic.MessageParam[] = history.map((t) => ({
+    role: t.role,
+    content: t.role === "assistant" ? t.text.slice(0, MAX_ASSISTANT_CHARS) : t.text,
+  }));
   const max = config.limits.maxToolCalls;
 
   for (;;) {
+    if (signal?.aborted) return;
     // After the budget is spent, keep `tools` (history contains tool blocks) but forbid calling them.
     const final = toolCalls >= max;
-    const stream = client.messages.stream({
-      model: config.model,
-      max_tokens: MAX_OUTPUT_TOKENS,
-      system,
-      tools: TOOLS,
-      ...(final ? { tool_choice: { type: "none" as const } } : {}),
-      messages,
-    });
+    const stream = client.messages.stream(
+      {
+        model: config.model,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        system,
+        tools: TOOLS,
+        ...(final ? { tool_choice: { type: "none" as const } } : {}),
+        messages,
+      },
+      { signal },
+    );
     stream.on("text", (delta) => emit({ type: "text", delta }));
     const msg = await stream.finalMessage();
 
@@ -99,6 +149,5 @@ export async function runAgent(args: {
     }
     messages.push({ role: "user", content: results });
   }
-
-  return { usage, sqls, toolCalls };
+  }
 }
