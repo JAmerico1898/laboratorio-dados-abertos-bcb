@@ -47,10 +47,10 @@ export default function DorlingCartogram({
     <div className="relative">
       {/* Total display */}
       <div className="mb-2 text-center">
-        <div className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
+        <div className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
           Crédito Total por Região
         </div>
-        <div className="font-mono text-2xl font-bold text-accent-cyan">
+        <div className="font-mono text-2xl font-bold text-primary">
           {formatBRL(total)}
         </div>
       </div>
