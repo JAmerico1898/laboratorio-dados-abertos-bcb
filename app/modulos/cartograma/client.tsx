@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { formatBRL } from "@/lib/formatting";
 import { REGION_CENTROIDS } from "@/lib/constants";
+import { REGION_COLORS } from "@/lib/chart-theme";
 import type { IFDataResponse, QuarterResponse } from "@/lib/types";
 
 const HEAD =
@@ -76,7 +77,7 @@ export default function CartogramaClient() {
       regionData.push({
         name: label,
         value: total,
-        color: centroid.color,
+        color: REGION_COLORS[label as keyof typeof REGION_COLORS],
         cx: centroid.x,
         cy: centroid.y,
       });

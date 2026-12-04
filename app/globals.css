@@ -316,11 +316,11 @@
   --ring: #0e7490;
   --positive: #047857;
   --warning: #a3560a;
-  /* Placeholder categorical palette; validated values land in phase 5 (lib/chart-theme.ts). */
-  --chart-1: #0e7490;
-  --chart-2: #047857;
-  --chart-3: #a3560a;
-  --chart-4: #be123c;
-  --chart-5: #5c6b7f;
+  /* Categorical palette, validated on white; same values as REGION_COLORS in lib/chart-theme.ts. */
+  --chart-1: #db2777;
+  --chart-2: #92400e;
+  --chart-3: #7c3aed;
+  --chart-4: #1e40af;
+  --chart-5: #047857;
   --radius: 0.75rem;
 }

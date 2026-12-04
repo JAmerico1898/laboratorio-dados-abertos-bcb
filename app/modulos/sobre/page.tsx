@@ -1,5 +1,5 @@
 import ModuleHeader from "@/components/layout/ModuleHeader";
-import { SEGMENT_COLORS } from "@/lib/constants";
+import { SEGMENT_COLORS } from "@/lib/chart-theme";
 import type { Segment } from "@/lib/types";
 
 const SEGMENTS_SR: { key: Segment; name: string; desc: string }[] = [

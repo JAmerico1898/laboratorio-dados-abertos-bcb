@@ -2,7 +2,13 @@
 
 import PlotlyChart from "./PlotlyChart";
 import type { InstitutionRow } from "@/lib/types";
-import { SEGMENT_COLORS } from "@/lib/constants";
+import {
+  CHART_COLORS,
+  FALLBACK_SERIES_COLOR,
+  PLOTLY_FONT,
+  PLOTLY_HOVERLABEL,
+  SEGMENT_COLORS,
+} from "@/lib/chart-theme";
 import { formatBRL } from "@/lib/formatting";
 import type { Segment } from "@/lib/types";
 
@@ -64,7 +70,7 @@ export default function TreemapChart({
     labels.push(seg);
     parents.push(rootLabel);
     values.push(segTotal);
-    colors.push(SEGMENT_COLORS[seg as Segment] ?? "#64748b");
+    colors.push(SEGMENT_COLORS[seg as Segment] ?? FALLBACK_SERIES_COLOR);
     hovertext.push(
       `<b>${seg}</b><br>${formatBRL(segTotal)}<br>${pctOfSystem.toFixed(1)}% do sistema`
     );
@@ -82,7 +88,7 @@ export default function TreemapChart({
     labels.push(inst.NomeReduzido);
     parents.push(`seg-${inst.Segmento}`);
     values.push(Math.abs(val));
-    colors.push(SEGMENT_COLORS[inst.Segmento as Segment] ?? "#64748b");
+    colors.push(SEGMENT_COLORS[inst.Segmento as Segment] ?? FALLBACK_SERIES_COLOR);
     hovertext.push(
       `<b>${inst.NomeReduzido}</b><br>` +
       `Rank: ${i + 1}º<br>` +
@@ -109,7 +115,7 @@ export default function TreemapChart({
             hovertemplate: "%{hovertext}<extra></extra>",
             marker: {
               colors,
-              line: { width: 2, color: "rgba(255,255,255,0.3)" },
+              line: { width: 2, color: CHART_COLORS.surface },
             },
             textinfo: "label+percent parent",
             branchvalues: "total" as const,
@@ -121,20 +127,8 @@ export default function TreemapChart({
           margin: { t: 10, b: 10, l: 10, r: 10 },
           paper_bgcolor: "transparent",
           plot_bgcolor: "transparent",
-          font: {
-            family: "Space Grotesk, Arial, Helvetica, sans-serif",
-            color: "#f1f5f9",
-            size: 12,
-          },
-          hoverlabel: {
-            bgcolor: "#1a1a2e",
-            bordercolor: "rgba(34,211,238,0.3)",
-            font: {
-              color: "#f1f5f9",
-              family: "Space Grotesk, Arial, Helvetica, sans-serif",
-              size: 13,
-            },
-          },
+          font: { ...PLOTLY_FONT, size: 12 },
+          hoverlabel: PLOTLY_HOVERLABEL,
           autosize: true,
         }}
         config={{

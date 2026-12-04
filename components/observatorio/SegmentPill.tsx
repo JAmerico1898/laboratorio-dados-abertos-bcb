@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { SEGMENT_COLORS } from "@/lib/constants";
+import { SEGMENT_COLORS } from "@/lib/chart-theme";
 import type { Segment } from "@/lib/types";
 
 export default function SegmentPill({ segment }: { segment: string }) {

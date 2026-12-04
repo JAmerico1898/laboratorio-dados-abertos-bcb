@@ -96,15 +96,7 @@ export const SEGMENT_LABELS: Record<Segment, string> = {
   S4: "Segmento S4",
 };
 
-export const SEGMENT_COLORS: Record<Segment, string> = {
-  N1: "#e11d48",
-  N2: "#f97316",
-  N4: "#38bdf8",
-  S1: "#0891b2",
-  S2: "#059669",
-  S3: "#d97706",
-  S4: "#7c3aed",
-};
+// Segment colors: SEGMENT_COLORS in lib/chart-theme.ts.
 
 export const SEGMENT_DEFINITIONS: Record<Segment, string> = {
   N1: "Não bancário de Crédito.",
@@ -595,12 +587,13 @@ export const MODALITIES: ModalityDef[] = [
 // ─────────────────────────────────────────────
 // MODULE 8: CARTOGRAMA — Region Centroids
 // ─────────────────────────────────────────────
-export const REGION_CENTROIDS: Record<string, { x: number; y: number; color: string }> = {
-  Norte: { x: 220, y: 130, color: "#fb7185" },
-  Nordeste: { x: 430, y: 200, color: "#fbbf24" },
-  "Centro-Oeste": { x: 280, y: 310, color: "#a78bfa" },
-  Sudeste: { x: 400, y: 380, color: "#22d3ee" },
-  Sul: { x: 320, y: 480, color: "#34d399" },
+// Region colors: REGION_COLORS in lib/chart-theme.ts.
+export const REGION_CENTROIDS: Record<string, { x: number; y: number }> = {
+  Norte: { x: 220, y: 130 },
+  Nordeste: { x: 430, y: 200 },
+  "Centro-Oeste": { x: 280, y: 310 },
+  Sudeste: { x: 400, y: 380 },
+  Sul: { x: 320, y: 480 },
 };
 
 export const CARTOGRAM_MIN_RADIUS = 30;

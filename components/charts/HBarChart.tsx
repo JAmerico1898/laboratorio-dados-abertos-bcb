@@ -1,7 +1,14 @@
 "use client";
 
 import PlotlyChart from "./PlotlyChart";
-import { SEGMENT_COLORS } from "@/lib/constants";
+import {
+  CHART_COLORS,
+  CHART_FONT,
+  FALLBACK_SERIES_COLOR,
+  PLOTLY_FONT,
+  PLOTLY_HOVERLABEL,
+  SEGMENT_COLORS,
+} from "@/lib/chart-theme";
 import { formatBRL } from "@/lib/formatting";
 import type { Segment } from "@/lib/types";
 
@@ -29,7 +36,7 @@ export default function HBarChart({ data, format }: HBarChartProps) {
   const chartData = [...top20].reverse();
 
   const colors = chartData.map(
-    (d) => SEGMENT_COLORS[d.Segmento as Segment] ?? "#64748b"
+    (d) => SEGMENT_COLORS[d.Segmento as Segment] ?? FALLBACK_SERIES_COLOR
   );
 
   const textVals = chartData.map((d) =>
@@ -50,7 +57,7 @@ export default function HBarChart({ data, format }: HBarChartProps) {
             marker: { color: colors, cornerradius: 4 },
             text: textVals,
             textposition: "outside",
-            textfont: { size: 11, family: "Space Mono, Consolas, monospace", color: "#94a3b8" },
+            textfont: { size: 11, family: CHART_FONT, color: CHART_COLORS.muted },
             cliponaxis: false,
             hovertemplate:
               format === "currency"
@@ -61,25 +68,22 @@ export default function HBarChart({ data, format }: HBarChartProps) {
         layout={{
           paper_bgcolor: "transparent",
           plot_bgcolor: "transparent",
-          font: { family: "Space Grotesk, Arial, Helvetica, sans-serif", color: "#f1f5f9" },
-          margin: { l: 200, r: 80, t: 10, b: 10 },
+          font: PLOTLY_FONT,
+          margin: { l: 200, r: 80, t: 10, b: 30 },
           height,
           autosize: true,
           yaxis: {
-            gridcolor: "rgba(148,163,184,0.05)",
-            tickfont: { size: 12, family: "Space Grotesk, Arial, Helvetica, sans-serif" },
+            gridcolor: CHART_COLORS.grid,
+            tickfont: { size: 12, family: CHART_FONT, color: CHART_COLORS.foreground },
             automargin: true,
           },
           xaxis: {
-            gridcolor: "rgba(148,163,184,0.07)",
+            gridcolor: CHART_COLORS.grid,
+            tickfont: { color: CHART_COLORS.muted },
             showline: false,
             zeroline: false,
           },
-          hoverlabel: {
-            bgcolor: "#1a1a2e",
-            bordercolor: "rgba(34,211,238,0.3)",
-            font: { color: "#f1f5f9", family: "Space Grotesk, Arial, Helvetica, sans-serif", size: 13 },
-          },
+          hoverlabel: PLOTLY_HOVERLABEL,
           showlegend: false,
         }}
         config={{ displayModeBar: false, responsive: true }}

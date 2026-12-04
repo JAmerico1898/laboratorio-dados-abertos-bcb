@@ -5,11 +5,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  ALL_SEGMENTS,
-  SEGMENT_COLORS,
-  SEGMENT_DEFINITIONS,
-} from "@/lib/constants";
+import { ALL_SEGMENTS, SEGMENT_DEFINITIONS } from "@/lib/constants";
+import { SEGMENT_COLORS } from "@/lib/chart-theme";
 import type { Segment } from "@/lib/types";
 
 interface SegmentFilterProps {

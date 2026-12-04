@@ -4,6 +4,12 @@ import { useState } from "react";
 import useSWR from "swr";
 import PlotlyChart from "@/components/charts/PlotlyChart";
 import { MODALITIES } from "@/lib/constants";
+import {
+  CHART_COLORS,
+  CHART_HEADING_FONT,
+  PLOTLY_FONT,
+  PLOTLY_HOVERLABEL,
+} from "@/lib/chart-theme";
 import { SkeletonBox } from "@/components/observatorio/Skeleton";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
@@ -93,7 +99,7 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
                   mode: "markers",
                   x: chartData.x,
                   y: chartData.y,
-                  marker: { color: "#22d3ee", size: 3, opacity: 0.6 },
+                  marker: { color: CHART_COLORS.primary, size: 3, opacity: 0.6 },
                   hovertemplate:
                     "%{x}<br>Mediana: %{y:,.2f}% a.a.<extra></extra>",
                 },
@@ -101,30 +107,23 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
               layout={{
                 paper_bgcolor: "transparent",
                 plot_bgcolor: "transparent",
-                font: {
-                  family: "Space Grotesk, Arial, Helvetica, sans-serif",
-                  color: "#94a3b8",
-                },
+                font: { ...PLOTLY_FONT, color: CHART_COLORS.muted },
                 margin: { l: 50, r: 20, t: 40, b: 40 },
                 title: {
                   text: `Mediana das Taxas: ${modName}`,
-                  font: { size: 15, color: "#f1f5f9", family: "Space Grotesk, Arial, Helvetica, sans-serif" },
+                  font: { size: 15, color: CHART_COLORS.foreground, family: CHART_HEADING_FONT },
                 },
                 xaxis: {
-                  gridcolor: "rgba(148,163,184,0.07)",
+                  gridcolor: CHART_COLORS.grid,
                   showline: false,
                   title: "Período",
                 },
                 yaxis: {
-                  gridcolor: "rgba(148,163,184,0.07)",
+                  gridcolor: CHART_COLORS.grid,
                   showline: false,
                   title: "Taxa (% a.a.)",
                 },
-                hoverlabel: {
-                  bgcolor: "#1a1a2e",
-                  bordercolor: "rgba(34,211,238,0.3)",
-                  font: { color: "#f1f5f9", family: "Space Grotesk, Arial, Helvetica, sans-serif" },
-                },
+                hoverlabel: PLOTLY_HOVERLABEL,
                 autosize: true,
               }}
               config={{ displayModeBar: false, responsive: true }}
