@@ -116,12 +116,14 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
                 xaxis: {
                   gridcolor: CHART_COLORS.grid,
                   showline: false,
-                  title: "Período",
+                  title: { text: "Período", font: { color: CHART_COLORS.muted } },
+                  automargin: true,
                 },
                 yaxis: {
                   gridcolor: CHART_COLORS.grid,
                   showline: false,
-                  title: "Taxa (% a.a.)",
+                  title: { text: "Taxa (% a.a.)", font: { color: CHART_COLORS.muted } },
+                  automargin: true,
                 },
                 hoverlabel: PLOTLY_HOVERLABEL,
                 autosize: true,

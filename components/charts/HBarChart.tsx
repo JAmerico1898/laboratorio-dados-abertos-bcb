@@ -69,7 +69,7 @@ export default function HBarChart({ data, format }: HBarChartProps) {
           paper_bgcolor: "transparent",
           plot_bgcolor: "transparent",
           font: PLOTLY_FONT,
-          margin: { l: 200, r: 80, t: 10, b: 30 },
+          margin: { l: 0, r: 80, t: 10, b: 30 },
           height,
           autosize: true,
           yaxis: {
