@@ -126,14 +126,56 @@ describe("SQL runner", () => {
   });
 
   test("interrupts slow query", async () => {
+    // CPU-only aggregate: streams, so only the timeout can stop it.
     const t0 = Date.now();
     await rejectsWith(
-      "SELECT count(*) FROM range(1000000000) a, range(1000000000) b",
+      "SELECT sum(hash(range)) FROM range(1000000000000)",
       (m) => m.includes("tempo limite"),
     );
     assert.ok(Date.now() - t0 < 6000, `took ${Date.now() - t0} ms`);
     const r = await runner.runQuery("SELECT 42 AS x");
     assert.deepEqual(r.rows, [[42]]);
+  });
+
+  test("cross join of huge ranges fails within the limits", async () => {
+    // Hits the memory limit or the timeout, whichever comes first.
+    const t0 = Date.now();
+    await assert.rejects(
+      runner.runQuery("SELECT count(*) FROM range(1000000000) a, range(1000000000) b"),
+      /tempo limite|Out of Memory/,
+    );
+    assert.ok(Date.now() - t0 < 6000, `took ${Date.now() - t0} ms`);
+    const r = await runner.runQuery("SELECT 42 AS x");
+    assert.deepEqual(r.rows, [[42]]);
+  });
+
+  test("bounds result size for huge strings", async () => {
+    const t0 = Date.now();
+    const r = await runner.runQuery("SELECT repeat('x', 20000000) AS s FROM range(201)");
+    assert.ok(Date.now() - t0 < 3000, `took ${Date.now() - t0} ms`);
+    assert.equal(r.truncated, true);
+    assert.ok(r.rows.length > 0);
+    assert.ok((r.rows[0][0] as string).length <= 1000);
+    assert.ok(JSON.stringify(r).length <= 300 * 1024);
+  });
+
+  test("bounds nested values and keeps scalars typed", async () => {
+    const r = await runner.runQuery(
+      "SELECT [repeat('y', 5000)] AS l, 7 AS n, 7 AS n, DATE '2024-01-02' AS d",
+    );
+    assert.deepEqual(r.columns, ["l", "n", "n", "d"]);
+    assert.ok((r.rows[0][0] as string).length <= 1000);
+    assert.deepEqual(r.rows[0].slice(1), [7, 7, "2024-01-02"]);
+  });
+
+  test("memory and threads are bounded and locked", async () => {
+    const r = await runner.runQuery(
+      "SELECT current_setting('memory_limit') AS m, current_setting('threads') AS t, current_setting('temp_directory') AS d",
+    );
+    const [m, t, d] = r.rows[0] as [string, number, string];
+    assert.match(m, /^4\d\d\.\d MiB$/);
+    assert.equal(t, 2);
+    assert.equal(d, "");
   });
 
   test("is a singleton per tables map", async () => {

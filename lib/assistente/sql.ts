@@ -11,20 +11,58 @@
 //    enable_external_access=false and lock_configuration=true, so file,
 //    network, ATTACH and extension access fail inside DuckDB and cannot be
 //    re-enabled. Those DuckDB errors are reported as "SQL não permitido".
-// Execution is wrapped as SELECT * FROM (<sql>) LIMIT 201. After
+// Execution is wrapped as SELECT <bounded cols> FROM (<sql>) LIMIT 201. After
 // QUERY_TIMEOUT_MS the caller gets a "tempo limite" error at once and the
 // query is interrupted; DuckDB may need a moment to unwind (e.g. while
 // materializing a join side), so the connection is closed when it stops.
 // Each query gets its own connection, so an interrupt only affects that query.
+//
+// Resource bounds: DuckDB gets a small memory budget, few threads and no
+// spill directory (Vercel's cwd is read-only and spilling would only let a
+// query grow), so heavy queries fail fast with "Out of Memory". Results are
+// bounded inside SQL (every non-scalar cell is cut to MAX_CELL_CHARS before
+// it reaches JS) and again in JS by MAX_RESULT_CHARS of JSON output.
 import {
   DuckDBInstance,
+  DuckDBTypeId,
   StatementType,
   type DuckDBConnection,
+  type DuckDBPreparedStatement,
 } from "@duckdb/node-api";
 import type { QueryResult } from "./types";
 
 const MAX_ROWS = 200;
 const QUERY_TIMEOUT_MS = 5000;
+const MEMORY_LIMIT = "512MB";
+const THREADS = 2;
+const MAX_COLUMNS = 100;
+const MAX_CELL_CHARS = 1000;
+const MAX_RESULT_CHARS = 256 * 1024;
+
+/** Types passed to JS as-is; anything else is cut to text in SQL. */
+const SCALAR_TYPES = new Set<DuckDBTypeId>([
+  DuckDBTypeId.BOOLEAN,
+  DuckDBTypeId.TINYINT,
+  DuckDBTypeId.SMALLINT,
+  DuckDBTypeId.INTEGER,
+  DuckDBTypeId.BIGINT,
+  DuckDBTypeId.UTINYINT,
+  DuckDBTypeId.USMALLINT,
+  DuckDBTypeId.UINTEGER,
+  DuckDBTypeId.UBIGINT,
+  DuckDBTypeId.HUGEINT,
+  DuckDBTypeId.UHUGEINT,
+  DuckDBTypeId.FLOAT,
+  DuckDBTypeId.DOUBLE,
+  DuckDBTypeId.DECIMAL,
+  DuckDBTypeId.DATE,
+  DuckDBTypeId.TIMESTAMP,
+  DuckDBTypeId.TIMESTAMP_S,
+  DuckDBTypeId.TIMESTAMP_MS,
+  DuckDBTypeId.TIMESTAMP_NS,
+  DuckDBTypeId.TIMESTAMP_TZ,
+  DuckDBTypeId.SQLNULL,
+]);
 /** Columns with at most this many distinct short values are enumerated in describe(). */
 const ENUM_MAX_DISTINCT = 50;
 const ENUM_MAX_AVG_LENGTH = 32;
@@ -66,7 +104,10 @@ async function createRunner(tables: Record<string, string>): Promise<SqlRunner> 
       const p = file.replace(/\\/g, "/");
       await setup.run(`CREATE TABLE ${name} AS SELECT * FROM read_parquet(${quoteLiteral(p)})`);
     }
-    await setup.run("SET enable_external_access=false; SET lock_configuration=true;");
+    await setup.run(
+      `SET memory_limit='${MEMORY_LIMIT}'; SET threads=${THREADS}; SET temp_directory='';` +
+        " SET enable_external_access=false; SET lock_configuration=true;",
+    );
   } finally {
     setup.closeSync();
   }
@@ -113,18 +154,26 @@ async function createRunner(tables: Record<string, string>): Promise<SqlRunner> 
 
   async function execute(conn: DuckDBConnection, sql: string): Promise<QueryResult> {
     try {
-      await assertSingleSelect(conn, sql);
+      const inner = await assertSingleSelect(conn, sql);
+      if (inner.columnCount > MAX_COLUMNS) {
+        throw new Error(`A consulta retorna ${inner.columnCount} colunas; o máximo é ${MAX_COLUMNS}.`);
+      }
       const body = sql.trim().replace(/;+\s*$/, "");
-      const wrapped = `SELECT * FROM (\n${body}\n) LIMIT ${MAX_ROWS + 1}`;
-      const prepared = await assertSingleSelect(conn, wrapped);
+      const prepared = await assertSingleSelect(conn, boundedWrapper(inner, body));
       const reader = await prepared.runAndReadAll();
-      const rows = reader.getRowsJS().map((row) => row.map(toPlain));
-      return {
-        sql,
-        columns: reader.columnNames(),
-        rows: rows.slice(0, MAX_ROWS),
-        truncated: rows.length > MAX_ROWS,
-      };
+      const rows: unknown[][] = [];
+      let size = 0;
+      let truncated = false;
+      for (const raw of reader.getRowsJS()) {
+        const row = raw.map(toPlain);
+        size += JSON.stringify(row).length;
+        if (rows.length === MAX_ROWS || size > MAX_RESULT_CHARS) {
+          truncated = true;
+          break;
+        }
+        rows.push(row);
+      }
+      return { sql, columns: reader.columnNames(), rows, truncated };
     } catch (err) {
       throw mapError(err);
     }
@@ -174,6 +223,24 @@ async function enumerate(
     )
   ).getRowObjectsJS();
   return rows.map((r) => String(r.v));
+}
+
+/**
+ * SELECT <bounded columns> FROM (<body>) AS q(c0, c1, ...) LIMIT 201.
+ * Columns are renamed positionally (duplicate names stay addressable) and
+ * aliased back; non-scalar cells become text cut to MAX_CELL_CHARS.
+ */
+function boundedWrapper(inner: DuckDBPreparedStatement, body: string): string {
+  const n = inner.columnCount;
+  const aliases = Array.from({ length: n }, (_, i) => `c${i}`);
+  const cols = aliases.map((c, i) => {
+    const name = `"${inner.columnName(i).replace(/"/g, '""')}"`;
+    const type = inner.columnTypeId(i);
+    if (SCALAR_TYPES.has(type)) return `${c} AS ${name}`;
+    const text = type === DuckDBTypeId.VARCHAR ? c : `${c}::VARCHAR`;
+    return `left(${text}, ${MAX_CELL_CHARS}) AS ${name}`;
+  });
+  return `SELECT ${cols.join(", ")} FROM (\n${body}\n) AS q(${aliases.join(", ")}) LIMIT ${MAX_ROWS + 1}`;
 }
 
 /** Parse with DuckDB; require exactly one statement of type SELECT. */
