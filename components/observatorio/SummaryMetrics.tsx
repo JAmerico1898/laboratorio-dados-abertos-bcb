@@ -9,14 +9,16 @@ interface SummaryMetricsProps {
   quarterLabel: string;
 }
 
-function Metric({
+export function Metric({
   label,
   value,
   note,
+  valueClassName = "text-xl",
 }: {
   label: string;
   value: string | number;
   note?: string;
+  valueClassName?: string;
 }) {
   return (
     <Card size="sm">
@@ -24,7 +26,7 @@ function Metric({
         <div className="font-heading text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {label}
         </div>
-        <div className="font-mono text-xl font-bold text-primary">{value}</div>
+        <div className={`font-mono font-bold text-primary ${valueClassName}`}>{value}</div>
         {note && (
           <div className="mt-0.5 text-[11px] text-muted-foreground">{note}</div>
         )}
