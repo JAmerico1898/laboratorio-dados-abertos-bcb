@@ -1,7 +1,9 @@
 // Thin adapter: wires assistente.config.ts into the domain-agnostic agent loop.
 import Anthropic from "@anthropic-ai/sdk";
+import { Redis } from "@upstash/redis";
 import { assistantConfig } from "@/assistente.config";
 import { checkHistory, runAgent } from "@/lib/assistente/agent";
+import { createLimits, resolveSalt } from "@/lib/assistente/limits";
 import { getSqlRunner } from "@/lib/assistente/sql";
 import type { ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -28,9 +30,23 @@ function parseHistory(body: unknown): ChatTurn[] | null {
   return checkHistory(turns, assistantConfig.limits) === "invalid" ? null : turns;
 }
 
-// TODO(Task 9): replace with real IP/daily/monthly limit checks. Returns an error event to block, or null to allow.
-async function guard(): Promise<Extract<StreamEvent, { type: "error" }> | null> {
-  return null;
+// Adapter: Redis client and IP extraction live here; the core only sees RedisLike.
+let limits: ReturnType<typeof createLimits> | undefined;
+function getLimits() {
+  limits ??= createLimits(
+    new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN }),
+    assistantConfig,
+    () => new Date(),
+    { salt: resolveSalt(process.env.ASSISTENTE_IP_SALT, process.env.NODE_ENV) },
+  );
+  return limits;
+}
+
+// On Vercel x-forwarded-for is set by the platform, so its first entry is the client IP.
+// Do not trust it on other hosts: a client can send it directly.
+function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return xff || req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 export async function POST(req: Request) {
@@ -44,7 +60,16 @@ export async function POST(req: Request) {
   const history = parseHistory(body);
   if (!history) return Response.json({ error: "history inválido" }, { status: 400 });
 
-  const blocked = await guard();
+  const ip = clientIp(req);
+  const started = Date.now();
+  let blocked: StreamEvent | null;
+  try {
+    blocked = await getLimits().check(ip);
+  } catch (e) {
+    // Fail closed: construction/Redis problems refuse the request before the agent runs.
+    console.error("[assistente] limits", e instanceof Error ? e.name : "erro");
+    blocked = { type: "error", code: "interno", message: "Não foi possível verificar o limite de uso agora. Tente novamente em instantes." };
+  }
   const enc = new TextEncoder();
   let closed = false;
   const abort = new AbortController();
@@ -68,7 +93,23 @@ export async function POST(req: Request) {
           runnerPromise ??= getSqlRunner(assistantConfig.tables);
           const runner = await runnerPromise;
           const r = await runAgent({ client, config: assistantConfig, history, runner, emit, signal: abort.signal });
-          console.info("[assistente] usage", JSON.stringify({ ...r.usage, toolCalls: r.toolCalls, ok: !r.error }));
+          console.info("[assistente] usage", JSON.stringify({ ...r.usage, toolCalls: r.toolCalls, ok: !r.error, aborted: !!r.aborted }));
+          // Record whenever API calls may have been paid for: success, mid-run error, or client abort.
+          const spent = r.usage.input + r.usage.output + r.usage.cacheWrite + r.usage.cacheRead > 0;
+          if (spent) {
+            try {
+              await getLimits().record(ip, {
+                question: history[history.length - 1].text.slice(0, 2000),
+                sqls: r.sqls,
+                ok: !r.error && !r.aborted,
+                ...(r.aborted ? { aborted: true } : {}),
+                usage: r.usage,
+                ms: Date.now() - started,
+              });
+            } catch (e) {
+              console.error("[assistente] limits.record", e instanceof Error ? e.name : "erro");
+            }
+          }
           if (r.error) throw r.error;
         }
       } catch (err) {

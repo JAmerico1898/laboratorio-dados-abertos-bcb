@@ -13,6 +13,8 @@ export type AgentResult = {
   toolCalls: number;
   /** Set when an API call failed partway; usage/sqls hold what was spent before that. */
   error?: unknown;
+  /** Set when the client disconnected; usage holds calls made before the abort. */
+  aborted?: boolean;
 };
 
 const MAX_OUTPUT_TOKENS = 16000;
@@ -85,7 +87,7 @@ export async function runAgent(args: {
   } catch (err) {
     if (!signal?.aborted) return { usage, sqls, toolCalls, error: err };
   }
-  return { usage, sqls, toolCalls };
+  return { usage, sqls, toolCalls, ...(signal?.aborted ? { aborted: true } : {}) };
 
   async function loop() {
   const system = buildSystemPrompt(config, await schemaFor(runner));

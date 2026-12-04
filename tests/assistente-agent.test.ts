@@ -140,6 +140,14 @@ describe("runAgent", () => {
     assert.equal(calls.length, 1);
   });
 
+  test("flags aborted runs and keeps usage", async () => {
+    const { client } = fakeClient(() => toolTurn("t" + Math.random()));
+    const ac = new AbortController();
+    const { out } = await run(client, [userTurn("oi")], ac.signal, () => ac.abort());
+    assert.equal(out.aborted, true);
+    assert.equal(out.usage.input, 10);
+  });
+
   test("returns partial usage and sqls when a later call throws", async () => {
     const { client } = fakeClient((_p, i) => {
       if (i === 1) throw new Error("boom");
