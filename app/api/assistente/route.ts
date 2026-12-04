@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { Redis } from "@upstash/redis";
 import { assistantConfig } from "@/assistente.config";
 import { checkHistory, runAgent } from "@/lib/assistente/agent";
-import { costUsd, createLimits, resolveSalt } from "@/lib/assistente/limits";
+import { costUsd, createLimits, resolveSalt, type Reservation } from "@/lib/assistente/limits";
 import { getSqlRunner } from "@/lib/assistente/sql";
 import type { ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -63,15 +63,18 @@ export async function POST(req: Request) {
 
   const ip = clientIp(req);
   const started = Date.now();
-  let blocked: StreamEvent | null;
+  let blocked: StreamEvent | null = null;
+  let reservation: Reservation | null = null;
   try {
-    blocked = await getLimits().check(ip);
+    const r = await getLimits().check(ip);
+    if (r.type === "reserved") reservation = r;
+    else blocked = r;
   } catch (e) {
     // Fail closed: construction/Redis problems refuse the request before the agent runs.
     console.error("[assistente] limits", e instanceof Error ? e.name : "erro");
     blocked = { type: "error", code: "interno", message: "Não foi possível verificar o limite de uso agora. Tente novamente em instantes." };
   }
-  // check() reserved budget iff it returned null; that reservation must always be reconciled by record(),
+  // check() reserved budget iff it returned a reservation; that reservation must always be reconciled by record(),
   // including zero-spend paths. record runs in after() so it still finishes once the client disconnects.
   const zero = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
   let outcome: Omit<Parameters<ReturnType<typeof createLimits>["record"]>[1], "ms"> = {
@@ -82,11 +85,12 @@ export async function POST(req: Request) {
   };
   let finish!: () => void;
   const finished = new Promise<void>((resolve) => (finish = resolve));
-  if (!blocked) {
+  if (reservation) {
+    const reserved = reservation;
     after(async () => {
       await finished;
       try {
-        await getLimits().record(ip, { ...outcome, ms: Date.now() - started });
+        await getLimits().record(ip, { ...outcome, ms: Date.now() - started }, reserved);
       } catch (e) {
         console.error("[assistente] limits.record", e instanceof Error ? e.name : "erro");
       }

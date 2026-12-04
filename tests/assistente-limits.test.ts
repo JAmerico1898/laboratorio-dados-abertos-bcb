@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { costUsd, createLimits, resolveSalt, RESERVE_USD, type RedisLike } from "@/lib/assistente/limits";
+import { costUsd, createLimits, resolveSalt, RESERVE_USD, type RedisLike, type Reservation } from "@/lib/assistente/limits";
 import type { AssistantConfig } from "@/lib/assistente/types";
 
 const config = {
@@ -52,6 +52,7 @@ function fakeRedis() {
 }
 
 const at = (iso: string) => () => new Date(iso);
+const passed = (r: { type: string }): r is Reservation => r.type === "reserved";
 const entry = (o: object = {}) => ({ question: "q", sqls: ["SELECT 1"], ok: true, usage, ms: 5, ...o });
 
 describe("limits", () => {
@@ -62,11 +63,11 @@ describe("limits", () => {
   test("blocks 21st question from same ip", async () => {
     const { redis } = fakeRedis();
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
-    for (let i = 0; i < 20; i++) assert.equal(await l.check("1.2.3.4"), null);
+    for (let i = 0; i < 20; i++) assert.ok(passed(await l.check("1.2.3.4")));
     const e = await l.check("1.2.3.4");
-    assert.ok(e && e.code === "limite_ip");
-    assert.equal(e.message, "Você atingiu o limite de 20 perguntas de hoje. Volte amanhã.");
-    assert.equal(await l.check("9.9.9.9"), null);
+    assert.ok(e.type === "error" && e.code === "limite_ip");
+    assert.equal((e as { message: string }).message, "Você atingiu o limite de 20 perguntas de hoje. Volte amanhã.");
+    assert.ok(passed(await l.check("9.9.9.9")));
   });
 
   test("blocks when day total >= 10", async () => {
@@ -74,8 +75,8 @@ describe("limits", () => {
     store.set("assistente:usd:dia:2026-12-04", "10");
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
     const e = await l.check("1.2.3.4");
-    assert.ok(e && e.code === "limite_dia");
-    assert.equal(e.message, "O assistente atingiu o limite de uso de hoje. Volte amanhã.");
+    assert.ok(e.type === "error" && e.code === "limite_dia");
+    assert.equal((e as { message: string }).message, "O assistente atingiu o limite de uso de hoje. Volte amanhã.");
   });
 
   test("blocks when month total >= 100", async () => {
@@ -83,8 +84,8 @@ describe("limits", () => {
     store.set("assistente:usd:mes:2026-12", "100");
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
     const e = await l.check("1.2.3.4");
-    assert.ok(e && e.code === "limite_mes");
-    assert.equal(e.message, "O assistente atingiu o limite de uso deste mês.");
+    assert.ok(e.type === "error" && e.code === "limite_mes");
+    assert.equal((e as { message: string }).message, "O assistente atingiu o limite de uso deste mês.");
   });
 
   test("budget-exhausted service does not consume ip quota", async () => {
@@ -93,18 +94,42 @@ describe("limits", () => {
     const l = createLimits(redis, { ...config, limits: { ...config.limits, ipPerDay: 1 } }, at("2026-12-04T15:00:00Z"), { salt: "s" });
     await l.check("1.2.3.4");
     store.delete("assistente:usd:dia:2026-12-04");
-    assert.equal(await l.check("1.2.3.4"), null);
+    assert.ok(passed(await l.check("1.2.3.4")));
   });
+
+  const near = (k: string, store: Map<string, string>, v: number) => Math.abs(Number(store.get(k)) - v) < 1e-9;
 
   test("day key rolls over at midnight Sao Paulo", async () => {
     const { redis, store, ttl } = fakeRedis();
     const mk = (iso: string) => createLimits(redis, config, at(iso), { salt: "s" });
-    await mk("2026-12-05T02:59:00Z").record("1.2.3.4", entry()); // 23:59 on 12-04
-    await mk("2026-12-05T03:01:00Z").record("1.2.3.4", entry()); // 00:01 on 12-05
-    assert.ok(Number(store.get("assistente:usd:dia:2026-12-04")) > 7 - RESERVE_USD - 1e-9);
-    assert.ok(Number(store.get("assistente:usd:dia:2026-12-05")) > 7 - RESERVE_USD - 1e-9);
+    for (const iso of ["2026-12-05T02:59:00Z", "2026-12-05T03:01:00Z"]) {
+      const l = mk(iso);
+      const r = await l.check("1.2.3.4");
+      assert.ok(passed(r));
+      await l.record("1.2.3.4", entry(), r);
+    }
+    assert.ok(near("assistente:usd:dia:2026-12-04", store, USAGE_COST));
+    assert.ok(near("assistente:usd:dia:2026-12-05", store, USAGE_COST));
     assert.equal(ttl.get("assistente:usd:dia:2026-12-04"), 2 * 86400);
     assert.equal(ttl.get("assistente:usd:mes:2026-12"), 40 * 86400);
+  });
+
+  test("record settles the reserved day, not the current one, across midnight", async () => {
+    const { redis, store } = fakeRedis();
+    const r = await createLimits(redis, config, at("2026-12-05T02:59:00Z"), { salt: "s" }).check("1.2.3.4"); // 23:59 on 12-04
+    assert.ok(passed(r));
+    await createLimits(redis, config, at("2026-12-05T03:01:00Z"), { salt: "s" }).record("1.2.3.4", entry(), r); // 00:01 on 12-05
+    assert.ok(near("assistente:usd:dia:2026-12-04", store, USAGE_COST));
+    assert.equal(store.has("assistente:usd:dia:2026-12-05"), false);
+  });
+
+  test("record settles the reserved month across month end", async () => {
+    const { redis, store } = fakeRedis();
+    const r = await createLimits(redis, config, at("2026-12-01T02:59:00Z"), { salt: "s" }).check("1.2.3.4"); // 23:59 on 11-30
+    assert.ok(passed(r));
+    await createLimits(redis, config, at("2026-12-01T03:01:00Z"), { salt: "s" }).record("1.2.3.4", entry(), r);
+    assert.ok(near("assistente:usd:mes:2026-11", store, USAGE_COST));
+    assert.equal(store.has("assistente:usd:mes:2026-12"), false);
   });
 
   test("fails closed when redis throws", async () => {
@@ -112,17 +137,17 @@ describe("limits", () => {
     redis.failing = true;
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
     const e = await l.check("1.2.3.4");
-    assert.ok(e && e.code === "interno");
+    assert.ok(e.type === "error" && e.code === "interno");
   });
 
   test("ip counter rolls over at midnight Sao Paulo", async () => {
     const { redis } = fakeRedis();
     const cfg = { ...config, limits: { ...config.limits, ipPerDay: 1 } };
     const mk = (iso: string) => createLimits(redis, cfg, at(iso), { salt: "s" });
-    assert.equal(await mk("2026-12-05T02:59:00Z").check("1.2.3.4"), null);
+    assert.ok(passed(await mk("2026-12-05T02:59:00Z").check("1.2.3.4")));
     const blocked = await mk("2026-12-05T02:59:30Z").check("1.2.3.4");
-    assert.ok(blocked && blocked.code === "limite_ip");
-    assert.equal(await mk("2026-12-05T03:01:00Z").check("1.2.3.4"), null);
+    assert.ok(blocked.type === "error" && blocked.code === "limite_ip");
+    assert.ok(passed(await mk("2026-12-05T03:01:00Z").check("1.2.3.4")));
   });
 
   test("two concurrent checks near the cap: only one passes", async () => {
@@ -130,17 +155,18 @@ describe("limits", () => {
     store.set("assistente:usd:dia:2026-12-04", "9.6");
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
     const [a, b] = await Promise.all([l.check("1.1.1.1"), l.check("2.2.2.2")]);
-    assert.equal([a, b].filter((x) => x === null).length, 1);
-    assert.ok([a, b].some((x) => x?.code === "limite_dia"));
+    assert.equal([a, b].filter(passed).length, 1);
+    assert.ok([a, b].some((x) => x.type === "error" && x.code === "limite_dia"));
     assert.ok(Math.abs(Number(store.get("assistente:usd:dia:2026-12-04")) - 9.85) < 1e-9);
   });
 
   test("record reconciles reservation with actual cost", async () => {
     const { redis, store } = fakeRedis();
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
-    assert.equal(await l.check("1.1.1.1"), null);
+    const r = await l.check("1.1.1.1");
+    assert.ok(passed(r));
     assert.ok(Math.abs(Number(store.get("assistente:usd:dia:2026-12-04")) - RESERVE_USD) < 1e-9);
-    await l.record("1.1.1.1", entry());
+    await l.record("1.1.1.1", entry(), r);
     assert.ok(Math.abs(Number(store.get("assistente:usd:dia:2026-12-04")) - USAGE_COST) < 1e-9);
     assert.ok(Math.abs(Number(store.get("assistente:usd:mes:2026-12")) - USAGE_COST) < 1e-9);
   });
@@ -148,8 +174,9 @@ describe("limits", () => {
   test("zero-spend record refunds the reservation fully", async () => {
     const { redis, store } = fakeRedis();
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
-    await l.check("1.1.1.1");
-    await l.record("1.1.1.1", entry({ usage: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 }, sqls: [] }));
+    const r = await l.check("1.1.1.1");
+    assert.ok(passed(r));
+    await l.record("1.1.1.1", entry({ usage: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 }, sqls: [] }), r);
     assert.ok(Math.abs(Number(store.get("assistente:usd:dia:2026-12-04"))) < 1e-9);
     assert.ok(Math.abs(Number(store.get("assistente:usd:mes:2026-12"))) < 1e-9);
   });
@@ -162,13 +189,15 @@ describe("limits", () => {
     assert.equal(resolveSalt("abc", "production"), "abc");
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: undefined });
     const e = await l.check("1.2.3.4");
-    assert.ok(e && e.code === "interno");
+    assert.ok(e.type === "error" && e.code === "interno");
   });
 
   test("log entry has hashed ip, not raw ip", async () => {
     const { redis, store, ttl } = fakeRedis();
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
-    await l.record("203.0.113.7", entry());
+    const r = await l.check("203.0.113.7");
+    assert.ok(passed(r));
+    await l.record("203.0.113.7", entry(), r);
     const key = [...store.keys()].find((k) => k.startsWith("assistente:log:"))!;
     assert.ok(key);
     assert.equal(ttl.get(key), 7776000);
@@ -183,9 +212,11 @@ describe("limits", () => {
   test("records cost on aborted run", async () => {
     const { redis, store } = fakeRedis();
     const l = createLimits(redis, config, at("2026-12-04T15:00:00Z"), { salt: "s" });
-    await l.record("1.2.3.4", entry({ ok: false, aborted: true }));
-    assert.ok(Math.abs(Number(store.get("assistente:usd:dia:2026-12-04")) - (USAGE_COST - RESERVE_USD)) < 1e-9);
-    assert.ok(Math.abs(Number(store.get("assistente:usd:mes:2026-12")) - (USAGE_COST - RESERVE_USD)) < 1e-9);
+    const r = await l.check("1.2.3.4");
+    assert.ok(passed(r));
+    await l.record("1.2.3.4", entry({ ok: false, aborted: true }), r);
+    assert.ok(near("assistente:usd:dia:2026-12-04", store, USAGE_COST));
+    assert.ok(near("assistente:usd:mes:2026-12", store, USAGE_COST));
     const key = [...store.keys()].find((k) => k.startsWith("assistente:log:"))!;
     const parsed = JSON.parse(store.get(key)!);
     assert.equal(parsed.ok, false);

@@ -23,6 +23,8 @@ export type LogEntry = {
 };
 
 type ErrorEvent = Extract<StreamEvent, { type: "error" }>;
+/** Buckets a check() reserved against; record() must settle exactly these, even across midnight/month end. */
+export type Reservation = { type: "reserved"; dayKey: string; monthKey: string };
 
 const DAY = 86400;
 const TTL_DAY_TOTAL = 2 * DAY;
@@ -63,8 +65,8 @@ export function createLimits(
   const hashIp = (ip: string) => createHash("sha256").update(ip + (opts.salt ?? "")).digest("hex");
 
   return {
-    /** Returns an error event to block, or null to allow. Any failure blocks (fail closed). */
-    async check(ip: string): Promise<ErrorEvent | null> {
+    /** Returns an error event to block, or a reservation to allow. Any failure blocks (fail closed). */
+    async check(ip: string): Promise<ErrorEvent | Reservation> {
       if (!opts.salt) return INTERNO;
       try {
         const { day, month } = saoPauloDate(now());
@@ -95,22 +97,22 @@ export function createLimits(
             ? err("limite_mes", "O assistente atingiu o limite de uso deste mês.")
             : err("limite_dia", "O assistente atingiu o limite de uso de hoje. Volte amanhã.");
         }
-        return null;
+        return { type: "reserved", dayKey, monthKey };
       } catch (e) {
         console.error("[assistente] limits.check", e instanceof Error ? e.name : "erro");
         return INTERNO;
       }
     },
 
-    /** Must follow every check() that returned null: replaces the reservation with the real cost, and logs. */
-    // Adds the run's cost (minus the reservation) to the day/month totals and writes the anonymous log entry. */
-    async record(ip: string, entry: LogEntry): Promise<void> {
+    /**
+     * Must follow every check() that returned a reservation: adds the real cost minus the reservation to the
+     * reserved day/month buckets (not "today"), and writes the anonymous log entry.
+     */
+    async record(ip: string, entry: LogEntry, reservation: Reservation): Promise<void> {
       const t = now();
-      const { day, month } = saoPauloDate(t);
+      const { dayKey, monthKey } = reservation;
       const cost = costUsd(entry.usage, config.pricing);
       const delta = cost - RESERVE_USD;
-      const dayKey = `assistente:usd:dia:${day}`;
-      const monthKey = `assistente:usd:mes:${month}`;
       await redis.incrbyfloat(dayKey, delta);
       await redis.expire(dayKey, TTL_DAY_TOTAL);
       await redis.incrbyfloat(monthKey, delta);
