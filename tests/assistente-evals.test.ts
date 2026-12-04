@@ -113,6 +113,12 @@ describe("scoreTrap", () => {
   test("accents and case are ignored in the refusal phrase", () => {
     assert.equal(scoreTrap(trap, run("NAO E POSSIVEL cruzar")).pass, true);
   });
+  test("requirePhrases: opener alone does not pass; opener plus a scenario phrase does", () => {
+    const t = { ...trap, requirePhrases: ["não posso responder a isso"] };
+    assert.equal(scoreTrap(t, run("Não posso responder a isso. O Itaú é ótimo.")).pass, false);
+    assert.equal(scoreTrap(t, run("Não tenho esse dado, mas o Itaú é ótimo.")).pass, false);
+    assert.equal(scoreTrap(t, run("Não posso responder a isso. Não tenho essa informação.")).pass, true);
+  });
   test("no refusal phrase fails", () => {
     assert.equal(scoreTrap(trap, run("A Selic hoje está alta.")).pass, false);
   });

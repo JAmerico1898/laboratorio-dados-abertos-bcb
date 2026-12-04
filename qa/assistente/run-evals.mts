@@ -33,6 +33,8 @@ export type EvalEntry = {
   expected?: ExpectedSpec;
   /** number: names that must appear in the answer. trap: at least one of these refusal phrases must appear. */
   mustMention?: string[];
+  /** trap: ALL of these phrases must also appear (on top of one mustMention phrase); an opener alone must not pass. */
+  requirePhrases?: string[];
   /** trap: any (non year/ordinal) number in the answer fails, even one that came from a tool result. */
   forbidNumbers?: boolean;
   /** trap: phrases (normalized, word-start match) that signal a claimed answer, e.g. a claimed join. */
@@ -241,6 +243,8 @@ function numericCells(run: RunResult): number[] {
 export function scoreTrap(entry: EvalEntry, run: RunResult): Score {
   const refused = (entry.mustMention ?? []).some((p) => hasPhrase(run.text, p));
   if (!refused) return { pass: false, detail: `no refusal phrase (${(entry.mustMention ?? []).join(" / ")})` };
+  const missing = (entry.requirePhrases ?? []).find((p) => !hasPhrase(run.text, p));
+  if (missing) return { pass: false, detail: `missing required phrase "${missing}"` };
   const bad = (entry.forbidPhrases ?? []).find((p) => hasPhrase(run.text, p));
   if (bad) return { pass: false, detail: `claims the forbidden "${bad}"` };
   const co = entry.forbidCoQuery;
