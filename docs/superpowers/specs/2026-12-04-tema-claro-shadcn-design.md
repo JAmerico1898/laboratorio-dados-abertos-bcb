@@ -1,6 +1,6 @@
 # Tema claro + shadcn — plano de migração
 
-Data: 2026-12-04 · Status: aprovado (sessão grill-me) · Branch: `feat/tema-claro-shadcn`
+Data: 2026-12-04 · Status: concluído — fases 1–6 em `main` via PR #2 (merge `3937fcd`), aprovação visual no preview da Vercel · Branch: `feat/tema-claro-shadcn` (removida)
 
 ## Objetivo
 
