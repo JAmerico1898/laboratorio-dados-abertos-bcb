@@ -54,7 +54,7 @@ function SegCard({
 }) {
   const color = SEGMENT_COLORS[seg];
   return (
-    <div className="mb-2.5 rounded-[10px] border px-5 py-4">
+    <div className="mb-2.5 rounded-xl border bg-card px-5 py-4">
       <div className="flex items-center gap-2.5">
         <span
           className="inline-block rounded-md px-2.5 py-0.5 font-mono text-sm font-bold text-white"
@@ -62,9 +62,9 @@ function SegCard({
         >
           {seg}
         </span>
-        <strong className="text-text-primary">{name}</strong>
+        <strong className="text-foreground">{name}</strong>
       </div>
-      <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">
+      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
         {desc}
       </p>
     </div>
@@ -79,8 +79,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 rounded-[12px] border border-line px-7 py-6">
-      <h3 className="mb-3.5 border-b pb-2 text-lg font-bold text-accent-cyan">
+    <div className="mb-5 rounded-xl border bg-card px-7 py-6">
+      <h3 className="mb-3.5 border-b pb-2 font-heading text-lg font-bold text-primary">
         {title}
       </h3>
       {children}
@@ -90,7 +90,7 @@ function Section({
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <div className="my-3 rounded-r-lg border-l-[3px] border-accent-cyan px-4 py-3 text-sm leading-relaxed text-text-secondary">
+    <div className="my-3 rounded-r-lg border-l-[3px] border-primary bg-accent px-4 py-3 text-sm leading-relaxed text-muted-foreground">
       {children}
     </div>
   );
@@ -105,24 +105,23 @@ export default function SobrePage() {
         subtitle="Fontes de dados, metodologia, segmentação e referências"
       />
 
-      <div className="legacy-dark">
       <Section title="📡 Fonte de Dados">
-        <p className="text-sm leading-relaxed text-text-secondary">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Os dados utilizados neste aplicativo são obtidos diretamente do{" "}
-          <strong className="text-text-primary">
+          <strong className="text-foreground">
             Portal de Dados Abertos do Banco Central do Brasil
           </strong>{" "}
           por meio de duas APIs:
         </p>
-        <ul className="my-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-text-secondary">
+        <ul className="my-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
           <li>
-            <strong className="text-text-primary">IF.data</strong> — dados
+            <strong className="text-foreground">IF.data</strong> — dados
             contábeis das instituições financeiras (balanço patrimonial,
             resultado, carteira de crédito, dados regionais). Dados{" "}
             <strong>trimestrais</strong> (mar, jun, set, dez).
           </li>
           <li>
-            <strong className="text-text-primary">TaxaJuros</strong> — taxas de
+            <strong className="text-foreground">TaxaJuros</strong> — taxas de
             juros praticadas pelas instituições financeiras. Frequência{" "}
             <strong>diária</strong> (maioria) ou <strong>mensal</strong>{" "}
             (financiamento imobiliário).
@@ -136,22 +135,22 @@ export default function SobrePage() {
       </Section>
 
       <Section title="🏛️ Segmentação das Instituições Financeiras">
-        <p className="mb-4 text-sm leading-relaxed text-text-secondary">
+        <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
           As instituições são classificadas pelo Banco Central conforme a{" "}
-          <strong className="text-text-primary">
+          <strong className="text-foreground">
             Resolução nº 4.553/2017
           </strong>
           :
         </p>
 
-        <h4 className="mb-2 text-sm font-bold text-text-primary">
+        <h4 className="mb-2 text-sm font-bold text-foreground">
           Segmentos SR (Resolução nº 4.553/2017)
         </h4>
         {SEGMENTS_SR.map((s) => (
           <SegCard key={s.key} seg={s.key} name={s.name} desc={s.desc} />
         ))}
 
-        <h4 className="mb-2 mt-4 text-sm font-bold text-text-primary">
+        <h4 className="mb-2 mt-4 text-sm font-bold text-foreground">
           Categorias TCB (Não-bancários)
         </h4>
         {SEGMENTS_TCB.map((s) => (
@@ -167,37 +166,37 @@ export default function SobrePage() {
       </Section>
 
       <Section title="📐 Metodologia e Notas">
-        <div className="space-y-4 text-sm leading-relaxed text-text-secondary">
+        <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Anualização do Resultado (Módulo 2):
             </strong>{" "}
             Variáveis de resultado são somadas nos 4 últimos trimestres. Ex.:
             Set/2025 = Dez/2024 + Mar/2025 + Jun/2025 + Set/2025.
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Valores monetários:
             </strong>{" "}
             Todos os valores do IF.data são em Reais (R$), na unidade original
             da API. A exibição converte para milhões (mi) ou bilhões (bi).
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Índices Financeiros (Módulo 7):
             </strong>{" "}
             Calculados a partir de variáveis do balanço e resultado. O Índice de
             Basileia é reportado diretamente pela API. Os demais são derivados.
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Taxas de Juros (Módulo 5):
             </strong>{" "}
             Reportadas pelas IFs ao BCB, em % ao ano. Rankings consideram a data
             mais recente disponível.
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Cartograma (Módulo 8):
             </strong>{" "}
             Círculos proporcionais (Dorling) nos centróides aproximados de cada
@@ -207,9 +206,9 @@ export default function SobrePage() {
       </Section>
 
       <Section title="❓ Perguntas Frequentes">
-        <div className="space-y-4 text-sm leading-relaxed text-text-secondary">
+        <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Por que algumas instituições não aparecem?
             </strong>
             <br />
@@ -217,7 +216,7 @@ export default function SobrePage() {
             PRUDENCIAL. Instituições pequenas ou sem dados não aparecem.
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Os dados estão desatualizados?
             </strong>
             <br />
@@ -226,7 +225,7 @@ export default function SobrePage() {
             atuais.
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               O que significa &quot;visão PRUDENCIAL&quot;?
             </strong>
             <br />
@@ -234,7 +233,7 @@ export default function SobrePage() {
             evitando dupla contagem entre subsidiárias.
           </div>
           <div>
-            <strong className="text-text-primary">
+            <strong className="text-foreground">
               Posso baixar os dados?
             </strong>
             <br />
@@ -243,7 +242,7 @@ export default function SobrePage() {
               href="https://dadosabertos.bcb.gov.br/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-accent-cyan hover:underline"
+              className="text-primary hover:underline"
             >
               dadosabertos.bcb.gov.br
             </a>
@@ -251,7 +250,6 @@ export default function SobrePage() {
           </div>
         </div>
       </Section>
-      </div>
     </>
   );
 }

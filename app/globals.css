@@ -163,12 +163,6 @@
   }
 }
 
-@utility legacy-dark {
-  /* Phase-3 bridge: module content still on the legacy dark palette, framed as a
-     panel under the light ModuleHeader. Phase 4 removes it module by module. */
-  @apply -mx-4 bg-bg-primary p-4 text-text-primary md:mx-0 md:rounded-xl md:p-6;
-}
-
 @utility metric-card {
   /* ── Metric Card ── */
   @apply rounded-[12px] border border-line bg-bg-card p-4;
