@@ -36,7 +36,7 @@ const domainPrompt = `
 
 ## Unidades e cobertura
 
-- A unidade de cada métrica está em metricas.unidade: 'BRL', 'pct' ou 'fracao'.
+- A unidade de cada métrica está em metricas.unidade: 'BRL' ou 'pct'.
 - Índices estão em pontos percentuais, como na tela (Basileia 14.77 significa 14,77%).
 - Métricas de DRE/resultado são anualizadas em 12 meses.
 - Algumas linhas de índices têm valor = 0.
@@ -62,7 +62,7 @@ export const assistantConfig: AssistantConfig = {
     "Qual a Basileia dos cinco maiores bancos?",
     "Quais bancos têm o maior índice de Basileia entre os materiais?",
     "Qual banco tem a menor taxa de juros do cheque especial?",
-    "Como evoluiu o ROE do Itaú nos últimos trimestres?",
+    "Como evoluiu o ativo total do Itaú nos últimos quatro trimestres?",
     "Quais as maiores carteiras de crédito entre os bancos?",
   ],
   limits: {
