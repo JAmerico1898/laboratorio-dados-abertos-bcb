@@ -1,5 +1,6 @@
 // Thin adapter: wires assistente.config.ts into the domain-agnostic agent loop.
 import Anthropic from "@anthropic-ai/sdk";
+import { after } from "next/server";
 import { Redis } from "@upstash/redis";
 import { assistantConfig } from "@/assistente.config";
 import { checkHistory, runAgent } from "@/lib/assistente/agent";
@@ -70,6 +71,27 @@ export async function POST(req: Request) {
     console.error("[assistente] limits", e instanceof Error ? e.name : "erro");
     blocked = { type: "error", code: "interno", message: "Não foi possível verificar o limite de uso agora. Tente novamente em instantes." };
   }
+  // check() reserved budget iff it returned null; that reservation must always be reconciled by record(),
+  // including zero-spend paths. record runs in after() so it still finishes once the client disconnects.
+  const zero = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
+  let outcome: Omit<Parameters<ReturnType<typeof createLimits>["record"]>[1], "ms"> = {
+    question: history[history.length - 1].text.slice(0, 2000),
+    sqls: [],
+    ok: false,
+    usage: zero,
+  };
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  if (!blocked) {
+    after(async () => {
+      await finished;
+      try {
+        await getLimits().record(ip, { ...outcome, ms: Date.now() - started });
+      } catch (e) {
+        console.error("[assistente] limits.record", e instanceof Error ? e.name : "erro");
+      }
+    });
+  }
   const enc = new TextEncoder();
   let closed = false;
   const abort = new AbortController();
@@ -94,22 +116,7 @@ export async function POST(req: Request) {
           const runner = await runnerPromise;
           const r = await runAgent({ client, config: assistantConfig, history, runner, emit, signal: abort.signal });
           console.info("[assistente] usage", JSON.stringify({ ...r.usage, toolCalls: r.toolCalls, ok: !r.error, aborted: !!r.aborted }));
-          // Record whenever API calls may have been paid for: success, mid-run error, or client abort.
-          const spent = r.usage.input + r.usage.output + r.usage.cacheWrite + r.usage.cacheRead > 0;
-          if (spent) {
-            try {
-              await getLimits().record(ip, {
-                question: history[history.length - 1].text.slice(0, 2000),
-                sqls: r.sqls,
-                ok: !r.error && !r.aborted,
-                ...(r.aborted ? { aborted: true } : {}),
-                usage: r.usage,
-                ms: Date.now() - started,
-              });
-            } catch (e) {
-              console.error("[assistente] limits.record", e instanceof Error ? e.name : "erro");
-            }
-          }
+          outcome = { ...outcome, sqls: r.sqls, ok: !r.error && !r.aborted, ...(r.aborted ? { aborted: true } : {}), usage: r.usage };
           if (r.error) throw r.error;
         }
       } catch (err) {
@@ -117,6 +124,7 @@ export async function POST(req: Request) {
         console.error("[assistente]", err instanceof Error ? err.name : "erro", (err as { status?: number })?.status ?? "");
         emit({ type: "error", code: "interno", message: "Não foi possível concluir a resposta agora. Tente novamente em instantes." });
       }
+      finish();
       emit({ type: "done" });
       if (!closed) controller.close();
     },

@@ -17,6 +17,13 @@ export type AgentResult = {
   aborted?: boolean;
 };
 
+type ApiUsage = {
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+};
+
 const MAX_OUTPUT_TOKENS = 16000;
 /** Longer earlier answers are truncated before being sent back to the model. */
 export const MAX_ASSISTANT_CHARS = 8000;
@@ -66,6 +73,14 @@ export async function runAgent(args: {
   const usage: AgentUsage = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
   const sqls: string[] = [];
   let toolCalls = 0;
+  // The call currently streaming: billed even if it never finishes (abort or error).
+  let inflight: { currentMessage?: { usage?: ApiUsage } } | undefined;
+  const addUsage = (u: ApiUsage | undefined) => {
+    usage.input += u?.input_tokens ?? 0;
+    usage.output += u?.output_tokens ?? 0;
+    usage.cacheWrite += u?.cache_creation_input_tokens ?? 0;
+    usage.cacheRead += u?.cache_read_input_tokens ?? 0;
+  };
 
   // Must happen before any API call.
   const problem = checkHistory(history, config.limits);
@@ -85,6 +100,7 @@ export async function runAgent(args: {
   try {
     await loop();
   } catch (err) {
+    addUsage(inflight?.currentMessage?.usage);
     if (!signal?.aborted) return { usage, sqls, toolCalls, error: err };
   }
   return { usage, sqls, toolCalls, ...(signal?.aborted ? { aborted: true } : {}) };
@@ -113,12 +129,10 @@ export async function runAgent(args: {
       { signal },
     );
     stream.on("text", (delta) => emit({ type: "text", delta }));
+    inflight = stream;
     const msg = await stream.finalMessage();
-
-    usage.input += msg.usage.input_tokens ?? 0;
-    usage.output += msg.usage.output_tokens ?? 0;
-    usage.cacheWrite += msg.usage.cache_creation_input_tokens ?? 0;
-    usage.cacheRead += msg.usage.cache_read_input_tokens ?? 0;
+    inflight = undefined;
+    addUsage(msg.usage);
 
     // Replay the content unchanged (thinking blocks included).
     messages.push({ role: "assistant", content: msg.content });

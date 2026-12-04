@@ -1,22 +1,16 @@
 // Domain-agnostic cost/abuse boundary: per-IP daily limit, global USD/day and USD/month
 // budgets, and an anonymous log. Config, redis and clock are injected.
 import { createHash, randomUUID } from "node:crypto";
-import { Ratelimit } from "@upstash/ratelimit";
-import type { Redis } from "@upstash/redis";
 import type { AgentUsage } from "./agent";
 import type { AssistantConfig, StreamEvent } from "./types";
 
 /** The few Redis commands the budget and the log need. */
 export interface RedisLike {
   get(key: string): Promise<unknown>;
+  incr(key: string): Promise<number>;
   incrbyfloat(key: string, by: number): Promise<number>;
   expire(key: string, seconds: number): Promise<unknown>;
   set(key: string, value: string, opts: { ex: number }): Promise<unknown>;
-}
-
-/** Same shape as the part of @upstash/ratelimit we use; injected so tests need no real Redis. */
-export interface IpLimiter {
-  limit(identifier: string): Promise<{ success: boolean }>;
 }
 
 export type LogEntry = {
@@ -34,6 +28,8 @@ const DAY = 86400;
 const TTL_DAY_TOTAL = 2 * DAY;
 const TTL_MONTH_TOTAL = 40 * DAY;
 const TTL_LOG = 90 * DAY; // 7776000
+/** Estimated cost held per admitted question; record() reconciles it with the real cost. */
+export const RESERVE_USD = 0.25;
 const TZ = "America/Sao_Paulo";
 
 export function costUsd(u: AgentUsage, p: AssistantConfig["pricing"]): number {
@@ -62,17 +58,8 @@ export function createLimits(
   redis: RedisLike,
   config: AssistantConfig,
   now: () => Date,
-  opts: { salt: string | undefined; ipLimiter?: IpLimiter },
+  opts: { salt: string | undefined },
 ) {
-  const ipLimiter: IpLimiter =
-    opts.ipLimiter ??
-    new Ratelimit({
-      // Ratelimit needs eval/evalsha, so it takes the real client; everything else only uses RedisLike.
-      redis: redis as unknown as Redis,
-      limiter: Ratelimit.fixedWindow(config.limits.ipPerDay, "1 d"),
-      prefix: "assistente:ip",
-    });
-
   const hashIp = (ip: string) => createHash("sha256").update(ip + (opts.salt ?? "")).digest("hex");
 
   return {
@@ -86,9 +73,27 @@ export function createLimits(
         if (m >= config.limits.usdPerMonth) return err("limite_mes", "O assistente atingiu o limite de uso deste mês.");
         const d = Number(await redis.get(`assistente:usd:dia:${day}`)) || 0;
         if (d >= config.limits.usdPerDay) return err("limite_dia", "O assistente atingiu o limite de uso de hoje. Volte amanhã.");
-        const { success } = await ipLimiter.limit(hashIp(ip));
-        if (!success) {
+        // Own counter (not a UTC-bucketed limiter) so the IP day also rolls over at Sao Paulo midnight.
+        const ipKey = `assistente:ip:${day}:${hashIp(ip)}`;
+        const n = await redis.incr(ipKey);
+        if (n === 1) await redis.expire(ipKey, TTL_DAY_TOTAL);
+        if (n > config.limits.ipPerDay) {
           return err("limite_ip", `Você atingiu o limite de ${config.limits.ipPerDay} perguntas de hoje. Volte amanhã.`);
+        }
+        // Reserve atomically and re-check on the returned totals, so concurrent requests cannot all slip past the reads.
+        const dayKey = `assistente:usd:dia:${day}`;
+        const monthKey = `assistente:usd:mes:${month}`;
+        const dayAfter = await redis.incrbyfloat(dayKey, RESERVE_USD);
+        const monthAfter = await redis.incrbyfloat(monthKey, RESERVE_USD);
+        await redis.expire(dayKey, TTL_DAY_TOTAL);
+        await redis.expire(monthKey, TTL_MONTH_TOTAL);
+        const overMonth = monthAfter > config.limits.usdPerMonth;
+        if (overMonth || dayAfter > config.limits.usdPerDay) {
+          await redis.incrbyfloat(dayKey, -RESERVE_USD);
+          await redis.incrbyfloat(monthKey, -RESERVE_USD);
+          return overMonth
+            ? err("limite_mes", "O assistente atingiu o limite de uso deste mês.")
+            : err("limite_dia", "O assistente atingiu o limite de uso de hoje. Volte amanhã.");
         }
         return null;
       } catch (e) {
@@ -97,16 +102,18 @@ export function createLimits(
       }
     },
 
-    /** Adds the run's cost to the day/month totals and writes the anonymous log entry. */
+    /** Must follow every check() that returned null: replaces the reservation with the real cost, and logs. */
+    // Adds the run's cost (minus the reservation) to the day/month totals and writes the anonymous log entry. */
     async record(ip: string, entry: LogEntry): Promise<void> {
       const t = now();
       const { day, month } = saoPauloDate(t);
       const cost = costUsd(entry.usage, config.pricing);
+      const delta = cost - RESERVE_USD;
       const dayKey = `assistente:usd:dia:${day}`;
       const monthKey = `assistente:usd:mes:${month}`;
-      await redis.incrbyfloat(dayKey, cost);
+      await redis.incrbyfloat(dayKey, delta);
       await redis.expire(dayKey, TTL_DAY_TOTAL);
-      await redis.incrbyfloat(monthKey, cost);
+      await redis.incrbyfloat(monthKey, delta);
       await redis.expire(monthKey, TTL_MONTH_TOTAL);
       const log = {
         ts: t.toISOString(),

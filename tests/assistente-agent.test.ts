@@ -148,6 +148,28 @@ describe("runAgent", () => {
     assert.equal(out.usage.input, 10);
   });
 
+  test("counts usage of a call aborted mid-stream", async () => {
+    const ac = new AbortController();
+    const client = {
+      messages: {
+        stream() {
+          const s = {
+            on: () => s,
+            currentMessage: { usage: { input_tokens: 50, output_tokens: 7, cache_creation_input_tokens: 0, cache_read_input_tokens: 30 } },
+            async finalMessage() {
+              ac.abort();
+              throw new Error("aborted");
+            },
+          };
+          return s;
+        },
+      },
+    } as unknown as Anthropic;
+    const { out } = await run(client, [userTurn("oi")], ac.signal);
+    assert.equal(out.aborted, true);
+    assert.deepEqual(out.usage, { input: 50, output: 7, cacheWrite: 0, cacheRead: 30 });
+  });
+
   test("returns partial usage and sqls when a later call throws", async () => {
     const { client } = fakeClient((_p, i) => {
       if (i === 1) throw new Error("boom");
