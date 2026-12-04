@@ -66,7 +66,7 @@ export default function RankingsTab({ data, isLoading, error }: RankingsTabProps
 
   if (error) {
     return (
-      <div className="rounded-lg border border-accent-rose/30 bg-accent-rose/10 p-4 text-sm text-accent-rose">
+      <div className="rounded-lg border p-4 text-sm text-accent-rose">
         Erro ao carregar rankings: {error}
       </div>
     );
@@ -127,7 +127,7 @@ export default function RankingsTab({ data, isLoading, error }: RankingsTabProps
                 <RankingTable rows={mod.top10} color="#34d399" />
               </div>
             </div>
-            <div className="mt-4 border-b border-border/30" />
+            <div className="mt-4 border-b" />
           </div>
         );
       })}

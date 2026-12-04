@@ -30,6 +30,7 @@ export default function TaxasJurosClient() {
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing pattern, kept as-is in the stack upgrade; revisit when the module is rebuilt
     setIsLoading(true);
     setError(null);
     fetch(`/api/taxas/rankings?segment=${segment}`)
@@ -62,7 +63,7 @@ export default function TaxasJurosClient() {
             onClick={() => setSegment(seg.key)}
             className={`flex-1 rounded-[10px] px-4 py-2.5 text-sm font-bold transition-all ${
               segment === seg.key
-                ? "bg-gradient-to-br from-accent-cyan to-cyan-600 text-bg-primary"
+                ? "bg-linear-to-br from-accent-cyan to-cyan-600 text-bg-primary"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >
@@ -79,7 +80,7 @@ export default function TaxasJurosClient() {
             onClick={() => setActiveTab(tab.key)}
             className={`flex-1 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-all ${
               activeTab === tab.key
-                ? "bg-gradient-to-br from-accent-cyan to-cyan-600 text-bg-primary"
+                ? "bg-linear-to-br from-accent-cyan to-cyan-600 text-bg-primary"
                 : "text-text-secondary hover:text-text-primary"
             }`}
           >

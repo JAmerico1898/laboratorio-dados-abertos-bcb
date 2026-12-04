@@ -33,7 +33,7 @@ export default function SearchInput({ data }: SearchInputProps) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Buscar instituição..."
-        className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 font-display text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none focus:ring-2 focus:ring-accent-cyan/15"
+        className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 font-display text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
       />
       {debouncedQuery && (
         <p className="mt-1 text-xs text-text-muted" aria-live="polite">
@@ -47,7 +47,7 @@ export default function SearchInput({ data }: SearchInputProps) {
             return (
               <div
                 key={inst.CodInst}
-                className="flex items-center justify-between border-b border-border/50 px-4 py-2.5 last:border-b-0"
+                className="flex items-center justify-between border-b px-4 py-2.5 last:border-b-0"
               >
                 <div className="flex items-center gap-3">
                   <span className="font-mono text-xs text-text-muted">

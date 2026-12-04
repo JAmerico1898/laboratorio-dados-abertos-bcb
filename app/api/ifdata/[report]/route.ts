@@ -26,9 +26,9 @@ export const runtime = "nodejs";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { report: string } }
+  { params }: { params: Promise<{ report: string }> }
 ) {
-  const report = parseInt(params.report, 10);
+  const report = parseInt((await params).report, 10);
   if (isNaN(report)) {
     return NextResponse.json({ error: "Invalid report" }, { status: 400 });
   }

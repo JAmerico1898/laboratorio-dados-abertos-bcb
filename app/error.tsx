@@ -22,10 +22,11 @@ export default function GlobalError({
       <div className="flex gap-3">
         <button
           onClick={reset}
-          className="rounded-[10px] bg-gradient-to-br from-accent-cyan to-cyan-600 px-5 py-2.5 font-display text-sm font-bold text-bg-primary transition-shadow hover:shadow-lg hover:shadow-accent-cyan/30"
+          className="rounded-[10px] bg-linear-to-br from-accent-cyan to-cyan-600 px-5 py-2.5 font-display text-sm font-bold text-bg-primary transition-shadow hover:shadow-lg"
         >
           Tentar novamente
         </button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload is intended to recover from the error */}
         <a
           href="/"
           className="rounded-[10px] border border-border bg-bg-card px-5 py-2.5 font-display text-sm font-semibold text-text-primary no-underline transition-colors hover:border-border-hover hover:text-accent-cyan"

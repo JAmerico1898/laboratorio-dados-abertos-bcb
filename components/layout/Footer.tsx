@@ -9,7 +9,7 @@ export default function Footer() {
             Dúvidas? Sugestões?{" "}
             <Link
               href="/modulos/feedback"
-              className="font-semibold text-accent-cyan underline decoration-accent-cyan/50 underline-offset-2 transition-colors hover:text-text-primary"
+              className="font-semibold text-accent-cyan underline underline-offset-2 transition-colors hover:text-text-primary"
             >
               Entre em contato!
             </Link>

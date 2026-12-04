@@ -89,7 +89,7 @@ export default function IndicesClient() {
                   onClick={() => setIndex(key)}
                   className={`rounded-[10px] px-4 py-2 text-sm font-semibold transition-all ${
                     isActive
-                      ? "bg-gradient-to-br from-accent-cyan to-cyan-600 text-bg-primary"
+                      ? "bg-linear-to-br from-accent-cyan to-cyan-600 text-bg-primary"
                       : "border border-border bg-bg-card text-text-primary hover:border-border-hover hover:text-accent-cyan"
                   }`}
                 >

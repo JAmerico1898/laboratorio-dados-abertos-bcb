@@ -10,16 +10,16 @@ export default function Home() {
       <main className="mx-auto max-w-7xl px-6 pb-24 pt-24 hero-gradient">
         {/* Hero Section */}
         <section className="mx-auto mb-20 max-w-4xl text-center">
-          <h1 className="mb-8 font-display text-5xl font-extrabold leading-[1.1] tracking-tight text-text-primary md:text-7xl">
+          <h1 className="mb-8 font-display text-5xl font-extrabold leading-[1.1] tracking-tight text-text-primary md:text-7xl md:leading-none">
             {APP_TITLE}
           </h1>
-          <p className="mx-auto mb-12 max-w-3xl text-lg font-light leading-relaxed text-text-secondary md:text-xl">
+          <p className="mx-auto mb-12 max-w-3xl text-lg font-light leading-relaxed text-text-secondary md:text-xl md:leading-7">
             {APP_SUBTITLE}
           </p>
 
           {/* Hero Visual */}
-          <div className="glass-card group relative mb-24 aspect-[21/9] w-full overflow-hidden rounded-2xl">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#85adff]/10 to-transparent mix-blend-overlay" />
+          <div className="glass-card group relative mb-24 aspect-21/9 w-full overflow-hidden rounded-2xl">
+            <div className="absolute inset-0 bg-linear-to-br from-[#85adff]/10 to-transparent mix-blend-overlay" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               alt="Visualização de Dados em Rede Neural"
@@ -161,7 +161,7 @@ export default function Home() {
               className="glass-card group cursor-pointer rounded-xl border border-white/5 p-8 no-underline transition-all hover:bg-[#20262f]"
             >
               <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-[#85adff]/10 transition-transform group-hover:scale-110">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#85adff]/10 transition-transform group-hover:scale-110">
                   <span className="material-symbols-outlined text-[#85adff]">
                     map
                   </span>
@@ -184,7 +184,7 @@ export default function Home() {
               className="glass-card group cursor-pointer rounded-xl border border-white/5 p-8 no-underline transition-all hover:bg-[#20262f]"
             >
               <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-[#69f6b8]/10 transition-transform group-hover:scale-110">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#69f6b8]/10 transition-transform group-hover:scale-110">
                   <span
                     className="material-symbols-outlined text-[#69f6b8]"
                     style={{ fontVariationSettings: "'FILL' 1" }}

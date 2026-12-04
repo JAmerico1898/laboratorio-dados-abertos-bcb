@@ -39,7 +39,7 @@ export default function FeedbackForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="mx-auto max-w-2xl rounded-[16px] border border-border bg-bg-card p-6"
+      className="mx-auto max-w-2xl rounded-card border border-border bg-bg-card p-6"
     >
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <div>
@@ -55,7 +55,7 @@ export default function FeedbackForm() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex.: Maria Silva"
-            className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none"
+            className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden"
           />
         </div>
         <div>
@@ -71,7 +71,7 @@ export default function FeedbackForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Ex.: maria@email.com"
-            className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none"
+            className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden"
           />
         </div>
       </div>
@@ -87,7 +87,7 @@ export default function FeedbackForm() {
           id="fb-type"
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-none"
+          className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-hidden"
         >
           {TYPES.map((t) => (
             <option key={t} value={t}>
@@ -111,14 +111,14 @@ export default function FeedbackForm() {
           rows={5}
           placeholder="Descreva sua sugestão, dúvida ou problema..."
           required
-          className="w-full resize-none rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none"
+          className="w-full resize-none rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden"
         />
       </div>
 
       <button
         type="submit"
         disabled={status === "sending" || !message.trim()}
-        className="w-full rounded-[10px] bg-gradient-to-br from-accent-cyan to-cyan-600 px-6 py-3 font-display text-sm font-bold text-bg-primary transition-shadow hover:shadow-lg hover:shadow-accent-cyan/30 disabled:opacity-50"
+        className="w-full rounded-[10px] bg-linear-to-br from-accent-cyan to-cyan-600 px-6 py-3 font-display text-sm font-bold text-bg-primary transition-shadow hover:shadow-lg disabled:opacity-50"
       >
         {status === "sending" ? "Enviando..." : "📤 Enviar"}
       </button>

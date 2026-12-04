@@ -31,6 +31,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
 
   // Reset the search box when the PF/PJ segment changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing pattern, kept as-is in the stack upgrade; revisit when the module is rebuilt
     setQuery("");
     setSelectedBank("");
     setOpen(false);
@@ -68,6 +69,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
   // Fetch bank details when selected (single API call, server reads from LRU cache)
   useEffect(() => {
     if (!selectedBank) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing pattern, kept as-is in the stack upgrade; revisit when the module is rebuilt
       setBankData([]);
       return;
     }
@@ -133,7 +135,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
               setOpen(false);
             }
           }}
-          className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none focus:ring-2 focus:ring-accent-cyan/15"
+          className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
         />
         {open && (
           <ul
@@ -148,7 +150,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
                     role="option"
                     aria-selected={b === selectedBank}
                     onClick={() => pick(b)}
-                    className="block w-full border-b border-border/50 px-4 py-2 text-left text-sm text-text-primary last:border-b-0 hover:bg-accent-cyan/10"
+                    className="block w-full border-b px-4 py-2 text-left text-sm text-text-primary last:border-b-0"
                   >
                     {b}
                   </button>

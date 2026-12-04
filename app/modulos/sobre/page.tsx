@@ -54,7 +54,7 @@ function SegCard({
 }) {
   const color = SEGMENT_COLORS[seg];
   return (
-    <div className="mb-2.5 rounded-[10px] border border-border/60 bg-bg-surface/80 px-5 py-4">
+    <div className="mb-2.5 rounded-[10px] border px-5 py-4">
       <div className="flex items-center gap-2.5">
         <span
           className="inline-block rounded-md px-2.5 py-0.5 font-mono text-sm font-bold text-white"
@@ -79,8 +79,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mb-5 rounded-[12px] border border-border bg-bg-surface/60 px-7 py-6">
-      <h3 className="mb-3.5 border-b border-accent-cyan/15 pb-2 text-lg font-bold text-accent-cyan">
+    <div className="mb-5 rounded-[12px] border border-border px-7 py-6">
+      <h3 className="mb-3.5 border-b pb-2 text-lg font-bold text-accent-cyan">
         {title}
       </h3>
       {children}
@@ -90,7 +90,7 @@ function Section({
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <div className="my-3 rounded-r-lg border-l-[3px] border-accent-cyan bg-accent-cyan/[0.06] px-4 py-3 text-sm leading-relaxed text-text-secondary">
+    <div className="my-3 rounded-r-lg border-l-[3px] border-accent-cyan px-4 py-3 text-sm leading-relaxed text-text-secondary">
       {children}
     </div>
   );

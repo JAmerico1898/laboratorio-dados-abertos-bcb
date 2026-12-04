@@ -1,0 +1,11 @@
+{
+  "name": "qa-baselines",
+  "private": true,
+  "type": "module",
+  "description": "Baseline tooling for the light-theme migration: API snapshots and screenshots. Not part of the app build.",
+  "dependencies": {
+    "playwright": "1.65.2",
+    "pixelmatch": "^7.1.0",
+    "pngjs": "^7.0.0"
+  }
+}
