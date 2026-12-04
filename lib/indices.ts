@@ -22,6 +22,27 @@ export type IndexRow = {
 };
 
 /**
+ * Bounds of the 3-sigma outlier filter the screens apply: mean +/- 3 times the
+ * population standard deviation. Null for an empty list.
+ */
+export function outlierBounds(rows: IndexRow[]): { lower: number; upper: number } | null {
+  if (rows.length === 0) return null;
+  const values = rows.map((r) => r.value);
+  const mean = values.reduce((a, b) => a + b, 0) / values.length;
+  const stdDev = Math.sqrt(
+    values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length
+  );
+  return { lower: mean - 3 * stdDev, upper: mean + 3 * stdDev };
+}
+
+/** Drops the rows outside outlierBounds, keeping the order. */
+export function filterOutliers(rows: IndexRow[]): IndexRow[] {
+  const bounds = outlierBounds(rows);
+  if (!bounds) return rows;
+  return rows.filter((r) => r.value >= bounds.lower && r.value <= bounds.upper);
+}
+
+/**
  * Compute one financial index for a quarter, before the 3-sigma outlier
  * filter and sorting. Returns null for an unknown index key.
  * Reads from multiple reports and computes derived ratios.

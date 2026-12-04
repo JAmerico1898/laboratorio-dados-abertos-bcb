@@ -6,12 +6,13 @@
  *   source "computeIfdataVariable"   args [report, variableKey, quarter|"latest", {annualized, materiality}, name?]
  * pick "value" takes the first numeric cell (sql) or the row whose name matches args' `name` (lib sources);
  * pick "top10"/"bottom10" sorts (name, value) rows descending/ascending and keeps 10.
- * The lib sources apply no 3-sigma outlier filter, like the assistant's default universe.
+ * computeIndex with pick top10/bottom10 drops 3-sigma outliers (filterOutliers), like the assistant's default
+ * ranking universe; pick "value" (a named institution) keeps every row.
  */
 import { assistantConfig } from "@/assistente.config";
 import { getSqlRunner } from "@/lib/assistente/sql";
 import { computeIfdataVariable } from "@/lib/ifdata";
-import { computeIndex } from "@/lib/indices";
+import { computeIndex, filterOutliers } from "@/lib/indices";
 
 type Spec = { source: string; args: unknown[]; pick: "top10" | "bottom10" | "value" };
 type Pair = { name: string; value: number };
@@ -47,7 +48,8 @@ export async function resolveExpected(spec: Spec): Promise<Resolved> {
   if (source === "computeIndex") {
     const rows = await computeIndex(String(args[0]), await quarter(args[1]), (args[2] as string[]) ?? []);
     if (!rows) throw new Error(`unknown index ${args[0]}`);
-    return finish(rows.map((x) => ({ name: x.NomeReduzido, value: x.value })), pick, args[3]);
+    const universe = pick === "value" ? rows : filterOutliers(rows);
+    return finish(universe.map((x) => ({ name: x.NomeReduzido, value: x.value })), pick, args[3]);
   }
   if (source === "computeIfdataVariable") {
     const rows = await computeIfdataVariable(Number(args[0]), String(args[1]), await quarter(args[2]), args[3] as { annualized: boolean; materiality: boolean });

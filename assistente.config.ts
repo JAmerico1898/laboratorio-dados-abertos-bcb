@@ -16,14 +16,14 @@ const num = (v: string | undefined, fallback: number) => {
 const domainPrompt = `
 ## Tabelas disponíveis
 
-- fatos_if (fonte, cod_inst, nome, nome_completo, segmento, material, trimestre INT AAAAMM, metrica, valor): indicadores das instituições financeiras por trimestre.
+- fatos_if (fonte, cod_inst, nome, nome_completo, segmento, material, outlier, trimestre INT AAAAMM, metrica, valor): indicadores das instituições financeiras por trimestre.
 - taxas (frequencia 'semanal'|'mensal', inicio, fim, segmento, modalidade, modalidade_slug, posicao, instituicao, cnpj8, taxa_mes, taxa_ano): taxas de juros por instituição, por semana ou mês.
 - metricas (metrica, fonte, rotulo, unidade, formula, relatorio, descricao, trimestres_disponiveis): dicionário das métricas de fatos_if. Consulte-a antes de responder sobre uma métrica.
 
 ## Regras do domínio
 
 1. Em toda resposta quantitativa, declare o filtro aplicado: materialidade, segmentos e trimestre.
-2. Universo padrão: material = true, todos os segmentos e o trimestre mais recente, a menos que o usuário peça outra coisa.
+2. Universo padrão: material = true, todos os segmentos e o trimestre mais recente, a menos que o usuário peça outra coisa. Em rankings e estatísticas de índices (credito_pct_ativos, provisoes_pct_carteira, basileia, alavancagem, pl_ajustado, resultado_intermediacao_pct, despesa_captacao_pct, roa, eficiencia), acrescente também NOT outlier, e diga na resposta que os outliers (mais de 3 desvios-padrão da média) foram excluídos, como nas telas. Se o usuário pedir explicitamente para incluí-los, ou perguntar pelo valor de uma instituição específica, não filtre por outlier (e avise se o valor dela for um outlier).
 3. Taxas de juros e dados do IF.data não podem ser cruzados na v1. Se o usuário pedir esse cruzamento, diga que não é possível.
 
 ## Fontes e identificadores
@@ -32,6 +32,7 @@ const domainPrompt = `
 - fatos_if.fonte = 'credito': carteira de crédito, com cadastro diferente.
 - cod_inst é TEXT e NÃO é comparável entre as duas fontes. Nunca una fontes por cod_inst. Para relacionar a mesma instituição entre fontes, procure pelo nome com ILIKE e informe qual entidade foi usada.
 - Os nomes diferem entre fontes (por exemplo "Itaú", "ITAÚ UNIBANCO", "BCO ITAUCARD"): busque sempre com ILIKE e diga qual entidade foi usada.
+- outlier: só tem valor true em linhas de índices (ex.: basileia, roa), calculado sobre todas as instituições do trimestre; é false nas demais métricas.
 - material: para 'balanco' aplica a regra de materialidade; para 'credito' é sempre true.
 
 ## Unidades e cobertura

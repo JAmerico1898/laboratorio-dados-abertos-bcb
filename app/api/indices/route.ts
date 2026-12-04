@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLatestQuarter } from "@/lib/data";
 import { INDICES } from "@/lib/constants";
-import { computeIndex } from "@/lib/indices";
+import { computeIndex, filterOutliers } from "@/lib/indices";
 
 export const runtime = "nodejs";
 
@@ -24,16 +24,7 @@ export async function GET(request: NextRequest) {
   let result = (await computeIndex(indexKey, quarter, segments)) ?? [];
 
   // Filter outliers (3σ beyond mean)
-  if (result.length > 0) {
-    const values = result.map((r) => r.value);
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    const stdDev = Math.sqrt(
-      values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length
-    );
-    const lower = mean - 3 * stdDev;
-    const upper = mean + 3 * stdDev;
-    result = result.filter((r) => r.value >= lower && r.value <= upper);
-  }
+  result = filterOutliers(result);
 
   // Sort by value
   result.sort((a, b) =>

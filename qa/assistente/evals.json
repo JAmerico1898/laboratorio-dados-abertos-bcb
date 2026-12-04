@@ -256,7 +256,7 @@
       ],
       "pick": "top10",
       "tolerance": 0.005,
-      "parity": "SELECT nome, valor FROM fatos_if WHERE fonte='balanco' AND material AND metrica='basileia' AND trimestre=(SELECT max(trimestre) FROM fatos_if WHERE fonte='balanco') ORDER BY valor DESC LIMIT 10"
+      "parity": "SELECT nome, valor FROM fatos_if WHERE fonte='balanco' AND material AND NOT outlier AND metrica='basileia' AND trimestre=(SELECT max(trimestre) FROM fatos_if WHERE fonte='balanco') ORDER BY valor DESC LIMIT 10"
     }
   },
   {
@@ -272,7 +272,7 @@
       ],
       "pick": "bottom10",
       "tolerance": 0.005,
-      "parity": "SELECT nome, valor FROM fatos_if WHERE fonte='balanco' AND material AND metrica='alavancagem' AND trimestre=(SELECT max(trimestre) FROM fatos_if WHERE fonte='balanco') ORDER BY valor ASC LIMIT 10"
+      "parity": "SELECT nome, valor FROM fatos_if WHERE fonte='balanco' AND material AND NOT outlier AND metrica='alavancagem' AND trimestre=(SELECT max(trimestre) FROM fatos_if WHERE fonte='balanco') ORDER BY valor ASC LIMIT 10"
     }
   },
   {
@@ -467,7 +467,7 @@
     "expected": {
       "source": "sql",
       "args": [
-        "SELECT corr(a.valor, b.valor) FROM fatos_if a JOIN fatos_if b ON a.cod_inst=b.cod_inst AND a.trimestre=b.trimestre AND a.fonte=b.fonte WHERE a.fonte='balanco' AND a.metrica='basileia' AND b.metrica='alavancagem' AND a.material AND b.material AND a.trimestre=(SELECT max(trimestre) FROM fatos_if WHERE fonte='balanco')"
+        "SELECT corr(a.valor, b.valor) FROM fatos_if a JOIN fatos_if b ON a.cod_inst=b.cod_inst AND a.trimestre=b.trimestre AND a.fonte=b.fonte WHERE a.fonte='balanco' AND a.metrica='basileia' AND b.metrica='alavancagem' AND a.material AND b.material AND NOT a.outlier AND NOT b.outlier AND a.trimestre=(SELECT max(trimestre) FROM fatos_if WHERE fonte='balanco')"
       ],
       "pick": "value",
       "tolerance": 0.02

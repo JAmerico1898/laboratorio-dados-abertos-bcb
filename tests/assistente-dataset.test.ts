@@ -4,8 +4,8 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
 import { computeIfdataVariable } from "@/lib/ifdata";
-import { computeIndex } from "@/lib/indices";
-import { RELATORIO_CREDITO_PF, RELATORIO_RESULTADO, RELATORIO_RESUMO } from "@/lib/constants";
+import { computeIndex, filterOutliers } from "@/lib/indices";
+import { INDICES, RELATORIO_CREDITO_PF, RELATORIO_RESULTADO, RELATORIO_RESUMO } from "@/lib/constants";
 
 const DATA = path.join(process.cwd(), "data").split(path.sep).join("/");
 const OUT = `${DATA}/assistente`;
@@ -120,6 +120,27 @@ describe("assistant curated dataset", () => {
         key
       );
     }
+  });
+
+  test("outlier flag matches the screens' 3-sigma filter", async () => {
+    for (const { key } of INDICES) {
+      const ref = await computeIndex(key, latestBalance, []);
+      if (!ref || ref.length === 0) continue;
+      const kept = await rows(
+        `SELECT cod_inst, valor FROM ${FATOS}
+         WHERE fonte = 'balanco' AND metrica = '${key}' AND trimestre = ${latestBalance}
+           AND NOT outlier`
+      );
+      assertSameValues(
+        new Map(kept.map((x) => [String(x.cod_inst), Number(x.valor)])),
+        filterOutliers(ref).map((r) => ({ code: r.CodInst, value: r.value })),
+        `${key} outlier`
+      );
+    }
+    const [bad] = await rows(
+      `SELECT count(*)::DOUBLE AS n FROM ${FATOS} WHERE outlier AND metrica NOT IN (${INDICES.map((i) => `'${i.key}'`).join(",")})`
+    );
+    assert.equal(Number(bad.n), 0, "non-index rows must have outlier = false");
   });
 
   test("taxas row count equals source files", async () => {

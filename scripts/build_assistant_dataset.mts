@@ -18,7 +18,7 @@ import {
   getMaterialCodes,
 } from "@/lib/data";
 import { computeIfdataVariable } from "@/lib/ifdata";
-import { computeIndex } from "@/lib/indices";
+import { computeIndex, outlierBounds } from "@/lib/indices";
 import {
   INDICES,
   MODULO1_VARS,
@@ -45,6 +45,7 @@ type Fact = {
   nome_completo: string;
   segmento: string;
   material: boolean;
+  outlier: boolean;
   trimestre: number;
   metrica: string;
   valor: number;
@@ -133,6 +134,7 @@ function pushRows(
       nome_completo: r.NomeDisplay,
       segmento: r.Segmento,
       material: isMaterial(code),
+      outlier: false,
       trimestre,
       metrica,
       valor: r.Saldo,
@@ -170,7 +172,10 @@ for (const q of balanceQuarters) {
     if (DRE_INDICES.has(idx.key) && !dreOk) continue;
     const rows = await attempt(`${idx.key} ${q}`, () => computeIndex(idx.key, q, []));
     if (!rows) continue;
-    // Kept exactly as computeIndex returns them (no zero or outlier filter).
+    // Kept exactly as computeIndex returns them (no zero or outlier filter);
+    // outlier flags the rows the screens hide (outside mean +/- 3 sigma over
+    // all rows of this metric and quarter).
+    const bounds = outlierBounds(rows);
     for (const r of rows) {
       const code = String(r.CodInst);
       facts.push({
@@ -180,6 +185,7 @@ for (const q of balanceQuarters) {
         nome_completo: byCode.get(code)?.NomeDisplay ?? r.NomeReduzido,
         segmento: r.Segmento,
         material: isMaterial(code),
+        outlier: bounds !== null && (r.value < bounds.lower || r.value > bounds.upper),
         trimestre: q,
         metrica: idx.key,
         valor: r.value,
@@ -274,7 +280,7 @@ for (const idx of INDICES) {
     unidade: isBRL ? "BRL" : "pct",
     formula: idx.description,
     relatorio: INDEX_REPORTS[idx.key] ?? "",
-    descricao: `${unitNote}${dreNote}${universe} Sem filtro de outliers: a tela oculta valores além de 3 desvios-padrão da média.`,
+    descricao: `${unitNote}${dreNote}${universe} Coluna outlier = true marca os valores além de 3 desvios-padrão da média (calculado sobre todas as instituições do trimestre), que a tela oculta; as linhas continuam na tabela.`,
   });
 }
 
@@ -292,7 +298,7 @@ const conn = await instance.connect();
 try {
   await conn.run(`CREATE TABLE fatos_if (
     fonte VARCHAR, cod_inst VARCHAR, nome VARCHAR, nome_completo VARCHAR,
-    segmento VARCHAR, material BOOLEAN, trimestre INTEGER, metrica VARCHAR, valor DOUBLE)`);
+    segmento VARCHAR, material BOOLEAN, outlier BOOLEAN, trimestre INTEGER, metrica VARCHAR, valor DOUBLE)`);
   const fa = await conn.createAppender("fatos_if");
   for (const f of facts) {
     fa.appendVarchar(f.fonte);
@@ -301,6 +307,7 @@ try {
     fa.appendVarchar(f.nome_completo);
     fa.appendVarchar(f.segmento);
     fa.appendBoolean(f.material);
+    fa.appendBoolean(f.outlier);
     fa.appendInteger(f.trimestre);
     fa.appendVarchar(f.metrica);
     fa.appendDouble(f.valor);
