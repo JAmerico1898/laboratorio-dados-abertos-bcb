@@ -65,13 +65,13 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
   return (
     <>
       <div className="mb-4">
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Modalidade
         </label>
         <select
           value={selectedMod}
           onChange={(e) => setSelectedMod(e.target.value)}
-          className="w-full rounded-[10px] border border-line bg-bg-card px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-hidden"
+          className="h-10 w-full rounded-lg border border-input bg-card px-4 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {mods.map((m) => (
             <option key={m.slug} value={m.slug}>
@@ -132,14 +132,14 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
               style={{ width: "100%", height: "100%" }}
             />
           </div>
-          <p className="mt-2 text-center text-xs text-text-muted">
+          <p className="mt-2 text-center text-xs text-muted-foreground">
             📊 {data?.rates?.length?.toLocaleString() ?? 0} observações
           </p>
         </>
       )}
 
       {!isLoading && chartData.x.length === 0 && (
-        <div className="flex h-64 items-center justify-center text-text-muted">
+        <div className="flex h-64 items-center justify-center text-muted-foreground">
           Nenhum dado encontrado para esta modalidade.
         </div>
       )}

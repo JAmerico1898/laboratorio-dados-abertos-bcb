@@ -2,6 +2,15 @@
 
 import { useState, useEffect, useRef } from "react";
 import { SkeletonBox } from "@/components/observatorio/Skeleton";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface BankModality {
   modName: string;
@@ -9,6 +18,9 @@ interface BankModality {
   rank: number;
   total: number;
 }
+
+const HEAD =
+  "h-auto bg-muted px-4 py-3.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary";
 
 export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
   const [banks, setBanks] = useState<string[]>([]);
@@ -95,7 +107,7 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
   if (loadingBanks) {
     return (
       <div className="space-y-3">
-        <p className="animate-pulse text-sm text-text-muted">
+        <p className="animate-pulse text-sm text-muted-foreground">
           Carregando lista de instituições...
         </p>
         <SkeletonBox className="h-12" />
@@ -108,11 +120,11 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
       <div className="relative mb-4" ref={boxRef}>
         <label
           htmlFor="taxas-bank-search"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted"
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
         >
           Selecione o banco:
         </label>
-        <input
+        <Input
           id="taxas-bank-search"
           type="text"
           role="combobox"
@@ -135,12 +147,12 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
               setOpen(false);
             }
           }}
-          className="w-full rounded-[10px] border border-line bg-bg-card px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-hidden focus:ring-2"
+          className="h-10 bg-card px-4"
         />
         {open && (
           <ul
             role="listbox"
-            className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-[10px] border border-line bg-bg-card shadow-lg"
+            className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg bg-popover shadow-md ring-1 ring-foreground/10"
           >
             {suggestions.length > 0 ? (
               suggestions.map((b) => (
@@ -150,14 +162,14 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
                     role="option"
                     aria-selected={b === selectedBank}
                     onClick={() => pick(b)}
-                    className="block w-full border-b px-4 py-2 text-left text-sm text-text-primary last:border-b-0"
+                    className="block w-full border-b px-4 py-2 text-left text-sm text-popover-foreground last:border-b-0 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                   >
                     {b}
                   </button>
                 </li>
               ))
             ) : (
-              <li className="px-4 py-2 text-sm text-text-muted">
+              <li className="px-4 py-2 text-sm text-muted-foreground">
                 Nenhum banco encontrado.
               </li>
             )}
@@ -167,46 +179,46 @@ export default function BankTab({ segment }: { segment: "pf" | "pj" }) {
 
       {selectedBank && (
         <>
-          <h3 className="mb-4 text-xl font-bold text-text-primary">
+          <h3 className="mb-4 font-heading text-xl font-bold text-foreground">
             🏦 {selectedBank}
           </h3>
 
           {loadingBank ? (
             <div className="space-y-3">
-              <p className="animate-pulse text-sm text-text-muted">
+              <p className="animate-pulse text-sm text-muted-foreground">
                 Buscando taxas...
               </p>
               <SkeletonBox className="h-48" />
             </div>
           ) : bankData.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="top20-table">
-                <thead>
-                  <tr>
-                    <th>Modalidade</th>
-                    <th className="w-32 text-right">Taxa (% a.a.)</th>
-                    <th className="w-32 text-center">Posição</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-hidden rounded-xl border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className={HEAD}>Modalidade</TableHead>
+                    <TableHead className={`${HEAD} w-32 text-right`}>Taxa (% a.a.)</TableHead>
+                    <TableHead className={`${HEAD} w-32 text-center`}>Posição</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {bankData.map((row, i) => (
-                    <tr key={i}>
-                      <td className="text-sm font-bold text-text-primary">
+                    <TableRow key={i}>
+                      <TableCell className="whitespace-normal px-4 py-3 text-sm font-bold text-foreground">
                         {row.modName}
-                      </td>
-                      <td className="text-right font-mono text-sm font-bold text-text-primary">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-right font-mono text-sm font-bold text-foreground">
                         {row.rate.toFixed(2)}
-                      </td>
-                      <td className="text-center font-mono text-sm font-semibold text-accent-cyan">
+                      </TableCell>
+                      <TableCell className="px-4 py-3 text-center font-mono text-sm font-semibold text-primary">
                         {row.rank}º de {row.total}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
-            <p className="text-sm text-text-muted">
+            <p className="text-sm text-muted-foreground">
               {selectedBank}: dados indisponíveis.
             </p>
           )}

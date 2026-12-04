@@ -5,6 +5,7 @@ import RankingsTab from "./tabs/RankingsTab";
 import BankTab from "./tabs/BankTab";
 import ChartsTab from "./tabs/ChartsTab";
 import type { RankingsResponse } from "@/lib/types";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Segment = "pf" | "pj";
 
@@ -56,15 +57,16 @@ export default function TaxasJurosClient() {
   return (
     <>
       {/* Segment toggle */}
-      <div className="mb-4 flex gap-1 rounded-[12px] border border-line bg-bg-surface p-1">
+      <div className="mb-4 flex gap-1 rounded-xl bg-muted p-1">
         {SEGMENTS.map((seg) => (
           <button
             key={seg.key}
+            aria-pressed={segment === seg.key}
             onClick={() => setSegment(seg.key)}
-            className={`flex-1 rounded-[10px] px-4 py-2.5 text-sm font-bold transition-all ${
+            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-bold transition-all ${
               segment === seg.key
-                ? "bg-linear-to-br from-accent-cyan to-cyan-600 text-bg-primary"
-                : "text-text-secondary hover:text-text-primary"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {seg.label}
@@ -72,29 +74,30 @@ export default function TaxasJurosClient() {
         ))}
       </div>
 
-      {/* Tab bar */}
-      <div className="mb-6 flex gap-1 rounded-[12px] border border-line bg-bg-surface p-1">
-        {TABS.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-all ${
-              activeTab === tab.key
-                ? "bg-linear-to-br from-accent-cyan to-cyan-600 text-bg-primary"
-                : "text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(String(v))}>
+        <TabsList className="mb-4 h-auto! w-full rounded-xl p-1">
+          {TABS.map((tab) => (
+            <TabsTrigger
+              key={tab.key}
+              value={tab.key}
+              className="rounded-lg px-4 py-2.5 font-semibold data-active:bg-card data-active:text-primary"
+            >
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {activeTab === "rankings" && (
-        <RankingsTab data={rankingsData} isLoading={isLoading} error={error} />
-      )}
-      {/* key={segment} remounts these so their internal selections reset on switch */}
-      {activeTab === "bank" && <BankTab key={segment} segment={segment} />}
-      {activeTab === "charts" && <ChartsTab key={segment} segment={segment} />}
+        <TabsContent value="rankings">
+          <RankingsTab data={rankingsData} isLoading={isLoading} error={error} />
+        </TabsContent>
+        {/* key={segment} remounts these so their internal selections reset on switch */}
+        <TabsContent value="bank">
+          <BankTab key={segment} segment={segment} />
+        </TabsContent>
+        <TabsContent value="charts">
+          <ChartsTab key={segment} segment={segment} />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }
