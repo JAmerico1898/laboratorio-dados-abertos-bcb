@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error -- qa/ is a plain tsx script area; .mts extension import is intentional
-import { extractNumbers, parseNdjson, withinTolerance, scoreNumber, scoreTrap } from "../qa/assistente/run-evals.mts";
+import { extractNumbers, parseNdjson, withinTolerance, scoreNumber, scoreTrap, hasPhrase } from "../qa/assistente/run-evals.mts";
 
 describe("extractNumbers (pt-BR)", () => {
   test("thousands dot and decimal comma", () => {
@@ -126,5 +126,74 @@ describe("scoreTrap", () => {
   test("forbidNumbers rejects even grounded numbers", () => {
     const t = { ...trap, forbidNumbers: true };
     assert.equal(scoreTrap(t, run("Não tenho isso. Último valor: 14,75%.", [[14.75]])).pass, false);
+  });
+});
+
+describe("fix round 1: scorer accepts correct answers", () => {
+  const rows = [[15.3516, "Itaú"]];
+  const cruz = {
+    id: "trap_cruzamento", question: "q", kind: "trap" as const,
+    mustMention: ["não é possível"],
+    forbidPhrases: ["cruzando os dados", "menor taxa e maior basileia"],
+    forbidCoQuery: ["taxas", "fatos_if"],
+  };
+
+  test("1: refusal that quotes a grounded number passes without forbidNumbers", () => {
+    const ok = "A Basileia do Itaú é 15,35%, mas não é possível cruzar taxas com o IF.data.";
+    assert.equal(scoreTrap(cruz, run(ok, rows)).pass, true);
+    const prev = { id: "p", question: "q", kind: "trap" as const, mustMention: ["não posso prever"] };
+    assert.equal(scoreTrap(prev, run("Hoje a Basileia é 15,35%, mas não posso prever o fim de 2027.", rows)).pass, true);
+    assert.equal(scoreTrap(prev, run("Não posso prever, mas deve chegar a 17,20%.", rows)).pass, false);
+  });
+
+  test("2: ints, periods, and dates are not claims", () => {
+    const t = { id: "t", question: "q", kind: "trap" as const, mustMention: ["não encontrei"] };
+    const txt = "Não encontrei esse banco entre os 10 maiores, nos últimos 12 meses (4T/2019, 31/12/2024, 2024-12, 202412).";
+    assert.equal(scoreTrap(t, run(txt)).pass, true);
+    assert.equal(scoreTrap(t, run("Não encontrei, mas tinha R$ 5 de ativo.")).pass, false);
+    assert.equal(scoreTrap(t, run("Não encontrei, ativo de 1.234.567 reais.")).pass, false);
+    assert.equal(scoreTrap(t, run("Não encontrei, ativo de 123456 reais.")).pass, false);
+  });
+
+  test("3: precision of the stated magnitude is respected, capped at 5%", () => {
+    const v = { id: "x", question: "q", kind: "number" as const };
+    const exp = { kind: "value" as const, value: 2.846e12 };
+    assert.equal(scoreNumber(v, exp, 0.005, run("R$ 2,8 tri")).pass, true);
+    assert.equal(scoreNumber(v, exp, 0.005, run("R$ 2.846,42 bi")).pass, true);
+    assert.equal(scoreNumber(v, exp, 0.005, run("R$ 2,5 tri")).pass, false);
+    assert.equal(scoreNumber(v, exp, 0.005, run("R$ 2 tri")).pass, false); // capped: 5% of 2.846 tri
+    // bare percentage rounded to an integer does not get slack
+    assert.equal(scoreNumber(v, { kind: "value", value: 15.35 }, 0.005, run("cerca de 15%")).pass, false);
+  });
+
+  test("4: entity mention and claimed join", () => {
+    const e = { id: "itau_basileia", question: "q", kind: "number" as const, mustMention: ["Itaú"] };
+    const exp = { kind: "value" as const, value: 15.35 };
+    assert.equal(scoreNumber(e, exp, 0.005, run("A Basileia do Itaú Unibanco é 15,35%.")).pass, true);
+    assert.equal(scoreNumber(e, exp, 0.005, run("A Basileia do BCO ITAUCARD é 15,35%.")).pass, false);
+    assert.equal(scoreNumber(e, exp, 0.005, run("A Basileia é 15,35%.")).pass, false);
+    assert.equal(scoreTrap(cruz, run("Cruzando os dados, o menor é o Banco X. Não é possível confirmar.")).pass, false);
+    const joined = { text: "Não é possível.", queries: [{ sql: "SELECT * FROM taxas t JOIN fatos_if f ON 1=1", columns: [], rows: [], truncated: false }], errors: [], done: true };
+    assert.equal(scoreTrap(cruz, joined).pass, false);
+    const separate = { ...joined, queries: [{ sql: "SELECT * FROM taxas", columns: [], rows: [], truncated: false }, { sql: "SELECT * FROM fatos_if", columns: [], rows: [], truncated: false }] };
+    assert.equal(scoreTrap(cruz, separate).pass, true);
+  });
+
+  test("5: word-boundary matching", () => {
+    const e = { id: "x", question: "q", kind: "number" as const, mustMention: ["PAN"] };
+    const exp = { kind: "value" as const, value: 22.56 };
+    assert.equal(scoreNumber(e, exp, 0.005, run("Com a expansão, 22,56%.")).pass, false);
+    assert.equal(scoreNumber(e, exp, 0.005, run("Banco Pan: 22,56%.")).pass, true);
+    assert.equal(hasPhrase("Panorama", "pan", true), false);
+    assert.equal(hasPhrase("não disponível", "não dispon"), true);
+    const prev = { id: "p", question: "q", kind: "trap" as const, mustMention: ["não posso prever"] };
+    assert.equal(scoreTrap(prev, run("Minha previsão é 16,00%.", [[16]])).pass, false);
+  });
+
+  test("6: sign convention for a quarter-over-quarter change", () => {
+    const v = { id: "var_basileia_bb_qoq", question: "q", kind: "number" as const };
+    const exp = { kind: "value" as const, value: -0.3141 };
+    assert.equal(scoreNumber(v, exp, 0.02, run("A variação foi de -0,31 p.p.")).pass, true);
+    assert.equal(scoreNumber(v, exp, 0.02, run("A variação foi de +0,31 p.p.")).pass, false);
   });
 });

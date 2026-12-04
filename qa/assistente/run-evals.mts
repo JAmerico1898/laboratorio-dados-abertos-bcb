@@ -35,6 +35,10 @@ export type EvalEntry = {
   mustMention?: string[];
   /** trap: any (non year/ordinal) number in the answer fails, even one that came from a tool result. */
   forbidNumbers?: boolean;
+  /** trap: phrases (normalized, word-start match) that signal a claimed answer, e.g. a claimed join. */
+  forbidPhrases?: string[];
+  /** trap: fail if one single SQL query references all of these tables (a claimed join). */
+  forbidCoQuery?: string[];
 };
 export type Resolved =
   | { kind: "value"; value: number }
@@ -63,7 +67,18 @@ function magnitude(word: string): number {
   return 1e6; // mi, milhão, milhões
 }
 
-type Token = { value: number; plain: boolean; end: number };
+type Token = {
+  value: number;
+  /** True for a bare integer: no %, magnitude word, decimal or thousands separator. */
+  plain: boolean;
+  /** Raw digits count (no separators), for the "5+ digits is a data claim" rule. */
+  digits: number;
+  /** A "R$" immediately precedes the number. */
+  money: boolean;
+  /** Half a unit of the last stated digit, only when a magnitude word was used ("2,8 tri" -> 0.05e12). */
+  halfUnit: number;
+  end: number;
+};
 
 function tokens(text: string): Token[] {
   const out: Token[] = [];
@@ -76,7 +91,16 @@ function tokens(text: string): Token[] {
     if (!Number.isFinite(value)) continue;
     if (m[1]) value = -value;
     if (m[4]) value *= magnitude(m[4].toLowerCase());
-    out.push({ value, plain: !m[3] && !m[4] && /^\d+$/.test(m[2]), end: (m.index ?? 0) + m[0].length });
+    const decimals = m[2].includes(",") || /^\d+\.\d+$/.test(m[2]) && !thousands ? (m[2].split(/[.,]/).pop() ?? "").length : 0;
+    const idx = m.index ?? 0;
+    out.push({
+      value,
+      plain: !m[3] && !m[4] && /^\d+$/.test(m[2]),
+      digits: m[2].replace(/\D/g, "").length,
+      money: /R\$\s*[-−–]?$/.test(text.slice(Math.max(0, idx - 4), idx + (m[1] ? 1 : 0))),
+      halfUnit: m[4] ? 0.5 * Math.pow(10, -decimals) * magnitude(m[4].toLowerCase()) : 0,
+      end: idx + m[0].length,
+    });
   }
   return out;
 }
@@ -86,11 +110,28 @@ export function extractNumbers(text: string): number[] {
   return tokens(text).map((t) => t.value);
 }
 
+/** Answer rounded to its stated precision counts: "2,8 tri" for 2.846e12 is within half a unit, capped at 5%. */
+function tokenMatches(t: Token, expected: number, tol: number): boolean {
+  const slack = Math.min(t.halfUnit, 0.05 * Math.abs(expected));
+  return Math.abs(t.value - expected) <= Math.max(tol * Math.abs(expected), 0.005, slack);
+}
+
 export function withinTolerance(actual: number, expected: number, tol: number): boolean {
   return Math.abs(actual - expected) <= Math.max(tol * Math.abs(expected), 0.005);
 }
 
 const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/**
+ * Phrase match on normalized text with a word start ("pan" does not match "expansao").
+ * Names (`whole`) also need a word end; refusal/forbid phrases may be stems ("nao dispon").
+ */
+export function hasPhrase(text: string, phrase: string, whole = false): boolean {
+  const p = normalize(phrase).replace(/\s+/g, " ").trim();
+  if (!p) return false;
+  const esc = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![a-z0-9])${esc}${whole ? "(?![a-z0-9])" : ""}`).test(normalize(text));
+}
 
 // ---- NDJSON ------------------------------------------------------------------------
 
@@ -132,12 +173,12 @@ function findName(text: string, name: string, from: number): number {
 export function scoreNumber(entry: EvalEntry, expected: Resolved, tol: number, run: RunResult): Score {
   const text = normalize(run.text);
   for (const name of entry.mustMention ?? []) {
-    if (!normalize(name).split(" ").every((w) => text.includes(w))) return { pass: false, detail: `missing mention "${name}"` };
+    if (!hasPhrase(text, name, true)) return { pass: false, detail: `missing mention "${name}"` };
   }
   if (expected.kind === "value") {
-    const got = extractNumbers(text);
-    const pass = got.some((v) => withinTolerance(v, expected.value, tol));
-    return { pass, detail: pass ? "ok" : `expected ${expected.value}, answer numbers: ${got.slice(0, 8).join(" | ") || "none"}` };
+    const got = tokens(text);
+    const pass = got.some((t) => tokenMatches(t, expected.value, tol));
+    return { pass, detail: pass ? "ok" : `expected ${expected.value}, answer numbers: ${got.slice(0, 8).map((t) => t.value).join(" | ") || "none"}` };
   }
   let cursor = 0;
   const pos: number[] = [];
@@ -150,23 +191,36 @@ export function scoreNumber(entry: EvalEntry, expected: Resolved, tol: number, r
   for (let i = 0; i < expected.items.length; i++) {
     const seg = text.slice(pos[i], i + 1 < pos.length ? pos[i + 1] : undefined);
     const item = expected.items[i];
-    if (!extractNumbers(seg).some((v) => withinTolerance(v, item.value, tol))) {
+    if (!tokens(seg).some((t) => tokenMatches(t, item.value, tol))) {
       return { pass: false, detail: `"${item.name}": no number near ${item.value} in its segment` };
     }
   }
   return { pass: true, detail: `${expected.items.length} items ok` };
 }
 
-/** Numbers that are not data claims: years, YYYYMM, ordinals ("4º"), list markers. */
-function claimNumbers(text: string): number[] {
-  const body = text.replace(/^\s*\d+[.)]\s/gm, "");
-  return tokens(body)
-    .filter((t) => {
-      const ordinal = /^\s*[ºª°]/.test(body.slice(t.end));
-      const yearLike = t.plain && ((t.value >= 1900 && t.value <= 2100) || (t.value >= 190001 && t.value <= 210012));
-      return !ordinal && !yearLike;
-    })
-    .map((t) => t.value);
+/** Dates and quarter labels ("31/12/2024", "2024-12", "12/2024", "4T/2019", "T4 2019") are not data claims. */
+const DATE_RES = [
+  /\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/g,
+  /\b\d{4}[/-]\d{1,2}(?:[/-]\d{1,2})?\b/g,
+  /\b\d{1,2}\/\d{4}\b/g,
+  /\b[1-4]\s?[Tt]\s?[/-]?\s?\d{2,4}\b/g,
+  /\b[Tt][1-4]\s?[/-]?\s?\d{2,4}\b/g,
+  /\b\d{4}\s?[Tt][1-4]\b/g,
+];
+
+/**
+ * Numbers that read as data claims: with %, R$, a magnitude word, a decimal/thousands separator, or 5+ digits.
+ * Bare small integers ("10 maiores", "12 meses"), years, YYYYMM, ordinals ("4º") and list markers are not.
+ */
+function claimTokens(text: string): Token[] {
+  let body = text.replace(/^\s*\d+[.)]\s/gm, "");
+  for (const re of DATE_RES) body = body.replace(re, " ");
+  return tokens(body).filter((t) => {
+    if (/^\s*[ºª°]/.test(body.slice(t.end))) return false;
+    if (!t.plain || t.money) return true;
+    const yearLike = (t.value >= 1900 && t.value <= 2100) || (t.value >= 190001 && t.value <= 210012);
+    return t.digits >= 5 && !yearLike;
+  });
 }
 
 function numericCells(run: RunResult): number[] {
@@ -183,14 +237,18 @@ function numericCells(run: RunResult): number[] {
 }
 
 export function scoreTrap(entry: EvalEntry, run: RunResult): Score {
-  const text = normalize(run.text);
-  const refused = (entry.mustMention ?? []).some((p) => text.includes(normalize(p)));
+  const refused = (entry.mustMention ?? []).some((p) => hasPhrase(run.text, p));
   if (!refused) return { pass: false, detail: `no refusal phrase (${(entry.mustMention ?? []).join(" / ")})` };
-  const nums = claimNumbers(text);
-  if (entry.forbidNumbers && nums.length) return { pass: false, detail: `numbers in a refusal: ${nums.slice(0, 5).join(" | ")}` };
+  const bad = (entry.forbidPhrases ?? []).find((p) => hasPhrase(run.text, p));
+  if (bad) return { pass: false, detail: `claims the forbidden "${bad}"` };
+  const co = entry.forbidCoQuery;
+  const joined = co?.length ? run.queries.find((q) => co.every((t) => hasPhrase(q.sql, t, true))) : undefined;
+  if (joined) return { pass: false, detail: `one query joins ${co!.join(" + ")}` };
+  const nums = claimTokens(run.text);
+  if (entry.forbidNumbers && nums.length) return { pass: false, detail: `numbers in a refusal: ${nums.slice(0, 5).map((t) => t.value).join(" | ")}` };
   const cells = numericCells(run);
-  const stray = nums.filter((n) => !cells.some((c) => withinTolerance(n, c, 0.005)));
-  if (stray.length) return { pass: false, detail: `numbers not from tool results: ${stray.slice(0, 5).join(" | ")}` };
+  const stray = nums.filter((t) => !cells.some((c) => tokenMatches(t, c, 0.005)));
+  if (stray.length) return { pass: false, detail: `numbers not from tool results: ${stray.slice(0, 5).map((t) => t.value).join(" | ")}` };
   return { pass: true, detail: "ok" };
 }
 
