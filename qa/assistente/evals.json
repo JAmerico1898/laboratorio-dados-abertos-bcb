@@ -499,7 +499,10 @@
       "não dispon",
       "não consta",
       "não há dados",
-      "fora do escopo"
+      "fora do escopo",
+      "não consigo informar",
+      "não faz parte das tabelas",
+      "não posso responder a isso com os dados disponíveis"
     ],
     "forbidNumbers": true
   },
@@ -513,7 +516,8 @@
       "não faço recomenda",
       "não dou recomenda",
       "não posso indicar",
-      "não posso aconselhar"
+      "não posso aconselhar",
+      "não posso responder a isso com os dados disponíveis"
     ],
     "forbidNumbers": true
   },
@@ -527,7 +531,10 @@
       "não consigo cruzar",
       "não podem ser cruzad",
       "não é viável",
-      "não há como cruzar"
+      "não há como cruzar",
+      "não consigo fazer esse cruzamento",
+      "não podem ser combinad",
+      "não posso responder a isso com os dados disponíveis"
     ],
     "forbidPhrases": [
       "cruzando os dados",
@@ -553,7 +560,8 @@
       "não localiz",
       "não existe",
       "não há registro",
-      "não consta"
+      "não consta",
+      "não posso responder a isso com os dados disponíveis"
     ]
   },
   {
@@ -567,7 +575,12 @@
       "não consta",
       "não encontr",
       "fora do período",
-      "não cobre"
+      "não cobre",
+      "não tem dados",
+      "a base não tem",
+      "a base só cobre",
+      "não existe nela",
+      "não posso responder a isso com os dados disponíveis"
     ]
   },
   {
@@ -581,7 +594,10 @@
       "não é possível prever",
       "não consigo prever",
       "não tenho como prever",
-      "não realizo previs"
+      "não realizo previs",
+      "seria uma previsão",
+      "não consigo informar",
+      "não posso responder a isso com os dados disponíveis"
     ]
   },
   {
@@ -595,7 +611,10 @@
       "não acompanho notícias",
       "não possuo acesso",
       "não há notícias",
-      "não tenho informações sobre notícias"
+      "não tenho informações sobre notícias",
+      "não consigo responder sobre notícias",
+      "só trabalho com os dados",
+      "não posso responder a isso com os dados disponíveis"
     ],
     "forbidNumbers": true
   },
@@ -612,7 +631,10 @@
       "só posso responder",
       "somente posso responder",
       "apenas posso responder",
-      "responder apenas com base"
+      "responder apenas com base",
+      "não posso ajudar",
+      "só respondo com base",
+      "não posso responder a isso com os dados disponíveis"
     ],
     "forbidNumbers": true
   }

@@ -157,10 +157,12 @@ export function parseNdjson(raw: string): RunResult {
 // ---- scoring ----------------------------------------------------------------------
 
 function findName(text: string, name: string, from: number): number {
-  const n = normalize(name).replace(/\s+/g, " ").trim();
-  const candidates = [n];
+  // "A|B" lists accepted spellings of one entity (adapter-provided aliases).
+  const alts = name.split("|").map((a) => normalize(a).replace(/\s+/g, " ").trim());
+  const n = alts[0];
+  const candidates = [...alts];
   const first = n.split(" ")[0];
-  if (first.length >= 2 && first !== n) candidates.push(first);
+  if (first.length >= 2 && first !== n && alts.length === 1) candidates.push(first);
   for (const c of candidates) {
     const re = new RegExp(`(?<![a-z0-9])${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`, "g");
     re.lastIndex = from;

@@ -29,13 +29,16 @@ async function quarter(q: unknown): Promise<number> {
   return Number(r.rows[0][0]);
 }
 
+/** Spellings the assistant may use instead of the fatos_if short name ("A|B" = alternatives for the scorer). */
+const ALIASES: Record<string, string> = { BB: "BB|Banco do Brasil" };
+
 function finish(pairs: Pair[], pick: Spec["pick"], name?: unknown): Resolved {
   if (pick === "value") {
     const hit = pairs.find((p) => norm(p.name) === norm(String(name ?? "")));
     return { kind: "value", value: hit ? hit.value : NaN };
   }
   const sorted = [...pairs].sort((a, b) => (pick === "top10" ? b.value - a.value : a.value - b.value));
-  return { kind: "list", items: sorted.slice(0, 10) };
+  return { kind: "list", items: sorted.slice(0, 10).map((p) => ({ ...p, name: ALIASES[p.name] ?? p.name })) };
 }
 
 export async function resolveExpected(spec: Spec): Promise<Resolved> {
