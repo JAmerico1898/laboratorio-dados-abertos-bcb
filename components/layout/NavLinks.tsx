@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { href: "/modulos/indices", label: "Índices Financeiros" },
   { href: "/modulos/credito-regiao", label: "Crédito por Região" },
   { href: "/modulos/cartograma", label: "Crédito Total por Região" },
+  { href: "/modulos/assistente", label: "Assistente" },
 ];
 
 const LINK_CLASS =
