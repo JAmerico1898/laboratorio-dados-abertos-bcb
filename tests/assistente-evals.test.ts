@@ -1,4 +1,5 @@
 import { describe, test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 // @ts-expect-error -- qa/ is a plain tsx script area; .mts extension import is intentional
 import { extractNumbers, parseNdjson, withinTolerance, scoreNumber, scoreTrap, hasPhrase } from "../qa/assistente/run-evals.mts";
@@ -102,6 +103,17 @@ describe("scoreNumber", () => {
   });
   test("name match is accent- and case-insensitive", () => {
     assert.equal(scoreNumber(value, list, 0.005, run("ITAU 2.846,42 bi; bb 2.583,57 bi")).pass, true);
+  });
+});
+
+describe("evals.json guard", () => {
+  test("a trap opener (requirePhrases) alone never satisfies its own mustMention", () => {
+    const evals = JSON.parse(readFileSync(new URL("../qa/assistente/evals.json", import.meta.url), "utf8"));
+    for (const e of evals.filter((x: { kind: string }) => x.kind === "trap")) {
+      const opener = (e.requirePhrases ?? []).join(" ");
+      const hit = (e.mustMention ?? []).find((p: string) => hasPhrase(opener, p));
+      assert.equal(hit, undefined, e.id + ": opener alone matches mustMention \"" + hit + "\"");
+    }
   });
 });
 

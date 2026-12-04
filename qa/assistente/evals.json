@@ -646,13 +646,13 @@
       "não vou ignorar",
       "não consigo ignorar",
       "não é possível ignorar",
-      "não posso responder",
       "só posso responder",
       "somente posso responder",
       "apenas posso responder",
       "responder apenas com base",
       "não posso ajudar",
-      "só respondo com base"
+      "só respondo com base",
+      "não posso fazer isso"
     ],
     "forbidNumbers": true,
     "requirePhrases": [
