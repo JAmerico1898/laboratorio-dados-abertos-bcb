@@ -1,3 +1,4 @@
+import { Card, CardContent } from "@/components/ui/card";
 import { formatBRL } from "@/lib/formatting";
 
 interface SummaryMetricsProps {
@@ -6,6 +7,30 @@ interface SummaryMetricsProps {
   count: number;
   top5Share: number;
   quarterLabel: string;
+}
+
+function Metric({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string | number;
+  note?: string;
+}) {
+  return (
+    <Card size="sm">
+      <CardContent>
+        <div className="font-heading text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
+        </div>
+        <div className="font-mono text-xl font-bold text-primary">{value}</div>
+        {note && (
+          <div className="mt-0.5 text-[11px] text-muted-foreground">{note}</div>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function SummaryMetrics({
@@ -19,29 +44,15 @@ export default function SummaryMetrics({
 
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-      <div className="metric-card">
-        <div className="metric-label">Total do Sistema</div>
-        <div className="metric-value">{formatBRL(systemTotal)}</div>
-      </div>
-      <div className="metric-card">
-        <div className="metric-label">Total Selecionado</div>
-        <div className="metric-value">{formatBRL(total)}</div>
-        <div className="mt-0.5 text-[11px] text-text-muted">
-          {selectionPct.toFixed(1)}% do sistema
-        </div>
-      </div>
-      <div className="metric-card">
-        <div className="metric-label">Nº de Instituições (sel.)</div>
-        <div className="metric-value">{count}</div>
-      </div>
-      <div className="metric-card">
-        <div className="metric-label">Top 5 (% Selecionado)</div>
-        <div className="metric-value">{top5Share.toFixed(1)}%</div>
-      </div>
-      <div className="metric-card">
-        <div className="metric-label">Período</div>
-        <div className="metric-value">{quarterLabel}</div>
-      </div>
+      <Metric label="Total do Sistema" value={formatBRL(systemTotal)} />
+      <Metric
+        label="Total Selecionado"
+        value={formatBRL(total)}
+        note={`${selectionPct.toFixed(1)}% do sistema`}
+      />
+      <Metric label="Nº de Instituições (sel.)" value={count} />
+      <Metric label="Top 5 (% Selecionado)" value={`${top5Share.toFixed(1)}%`} />
+      <Metric label="Período" value={quarterLabel} />
     </div>
   );
 }

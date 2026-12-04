@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   ALL_SEGMENTS,
   SEGMENT_COLORS,
@@ -17,27 +21,6 @@ export default function SegmentFilter({
   selected,
   onChange,
 }: SegmentFilterProps) {
-  const [helpOpen, setHelpOpen] = useState(false);
-  const helpRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!helpOpen) return;
-    const onClick = (e: MouseEvent) => {
-      if (helpRef.current && !helpRef.current.contains(e.target as Node)) {
-        setHelpOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setHelpOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onClick);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [helpOpen]);
-
   const toggle = (seg: Segment) => {
     if (selected.includes(seg)) {
       // Don't allow deselecting all
@@ -51,35 +34,23 @@ export default function SegmentFilter({
 
   return (
     <fieldset className="mb-4">
-      <div ref={helpRef} className="relative mb-2 flex items-center gap-1.5">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+      <div className="mb-2 flex items-center gap-1.5">
+        <legend className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Segmentos
         </legend>
-        <button
-          type="button"
-          aria-label="O que são os Segmentos?"
-          aria-expanded={helpOpen}
-          onClick={() => setHelpOpen((v) => !v)}
-          className="flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold leading-none transition-colors hover:brightness-110"
-          style={{
-            borderColor: "#2563eb",
-            backgroundColor: "#2563eb",
-            color: "#fff",
-          }}
-        >
-          ?
-        </button>
-        {helpOpen && (
-          <div
-            role="dialog"
-            aria-label="Definição dos Segmentos"
-            className="absolute left-0 top-full z-20 mt-1 w-[min(28rem,90vw)] rounded-md border p-3 shadow-lg"
-            style={{
-              borderColor: "var(--border-color)",
-              backgroundColor: "#fff",
-            }}
+        <Popover>
+          <PopoverTrigger
+            aria-label="O que são os Segmentos?"
+            className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold leading-none text-primary-foreground transition-colors hover:bg-primary/85"
           >
-            <ul className="space-y-2 text-xs leading-snug text-text-secondary">
+            ?
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            aria-label="Definição dos Segmentos"
+            className="w-[min(28rem,90vw)] p-3"
+          >
+            <ul className="space-y-2 text-xs leading-snug text-muted-foreground">
               {ALL_SEGMENTS.map((seg) => (
                 <li key={seg} className="flex gap-2">
                   <span
@@ -98,8 +69,8 @@ export default function SegmentFilter({
                 </li>
               ))}
             </ul>
-          </div>
-        )}
+          </PopoverContent>
+        </Popover>
       </div>
       <div className="flex flex-wrap gap-2">
         {ALL_SEGMENTS.map((seg) => {
@@ -108,14 +79,16 @@ export default function SegmentFilter({
           return (
             <label
               key={seg}
-              className="flex cursor-pointer items-center gap-1.5 rounded-pill border px-3 py-1.5 font-mono text-xs font-bold transition-all"
-              style={{
-                borderColor: isChecked ? color : "var(--border-color)",
-                backgroundColor: isChecked
-                  ? `${color}20`
-                  : "transparent",
-                color: isChecked ? color : "var(--text-secondary)",
-              }}
+              className="flex cursor-pointer items-center gap-1.5 rounded-pill border bg-card px-3 py-1.5 font-mono text-xs font-bold text-muted-foreground transition-all has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              style={
+                isChecked
+                  ? {
+                      borderColor: color,
+                      backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
+                      color,
+                    }
+                  : undefined
+              }
             >
               <input
                 type="checkbox"

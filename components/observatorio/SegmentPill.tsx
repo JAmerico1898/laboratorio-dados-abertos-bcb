@@ -1,17 +1,18 @@
+import { Badge } from "@/components/ui/badge";
 import { SEGMENT_COLORS } from "@/lib/constants";
 import type { Segment } from "@/lib/types";
 
 export default function SegmentPill({ segment }: { segment: string }) {
-  const color = SEGMENT_COLORS[segment as Segment] ?? "#64748b";
+  const color = SEGMENT_COLORS[segment as Segment] ?? "var(--muted-foreground)";
   return (
-    <span
-      className="seg-pill"
+    <Badge
+      className="font-mono font-bold tracking-wide"
       style={{
-        backgroundColor: `${color}20`,
+        backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
         color,
       }}
     >
       {segment}
-    </span>
+    </Badge>
   );
 }

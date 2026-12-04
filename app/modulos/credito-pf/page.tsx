@@ -9,9 +9,7 @@ export default function CreditoPFPage() {
         title="Crédito Pessoa Física"
         subtitle="Consignado, Veículos, Habitação e mais"
       />
-      <div className="legacy-dark">
-        <Client />
-      </div>
+      <Client />
     </>
   );
 }

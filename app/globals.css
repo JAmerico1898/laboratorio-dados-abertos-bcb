@@ -219,7 +219,7 @@
   h5,
   h6 {
     font-family: var(--font-display);
-    color: var(--text-primary);
+    color: inherit;
     letter-spacing: -0.02em;
   }
 

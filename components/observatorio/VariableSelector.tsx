@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { cn } from "@/lib/utils";
 
 interface VarOption {
   key: string;
@@ -57,13 +58,16 @@ export default function VariableSelector({
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(v.key)}
             onKeyDown={(e) => handleKeyDown(e, i)}
-            className={`var-card cursor-pointer ${isSelected ? "selected" : ""}`}
+            className={cn(
+              "cursor-pointer rounded-xl border-2 bg-card p-4 text-center transition-all duration-200 hover:border-primary/40",
+              isSelected && "border-primary bg-accent ring-3 ring-primary/10"
+            )}
           >
             <div className="mb-1.5 text-3xl">{v.icon}</div>
-            <div className="text-sm font-bold text-text-primary">
+            <div className="text-sm font-bold text-foreground">
               {v.label}
             </div>
-            <div className="mt-1 text-[0.72rem] text-text-muted">
+            <div className="mt-1 text-[0.72rem] text-muted-foreground">
               {v.description}
             </div>
           </button>

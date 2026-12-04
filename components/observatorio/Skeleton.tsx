@@ -1,14 +1,12 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 /** Skeleton loading placeholder */
 export function SkeletonBox({
   className = "",
 }: {
   className?: string;
 }) {
-  return (
-    <div
-      className={`animate-pulse rounded-[12px] bg-bg-card ${className}`}
-    />
-  );
+  return <Skeleton className={`rounded-xl ${className}`} />;
 }
 
 /** Skeleton for a full treemap module page */

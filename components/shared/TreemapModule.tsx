@@ -88,7 +88,7 @@ export default function TreemapModule({
           />
 
           <div className="mt-6">
-            <h2 className="mb-3 text-xl font-bold">
+            <h2 className="mb-3 font-heading text-xl font-bold text-foreground">
               🏆 Top 20 Instituições
             </h2>
             <Top20Table
@@ -102,7 +102,7 @@ export default function TreemapModule({
           <SearchInput data={data.institutions} />
         </>
       ) : (
-        <div className="flex h-64 items-center justify-center text-text-muted">
+        <div className="flex h-64 items-center justify-center text-muted-foreground">
           Nenhum dado disponível
         </div>
       )}

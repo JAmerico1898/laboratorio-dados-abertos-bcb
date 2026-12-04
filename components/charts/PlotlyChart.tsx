@@ -17,8 +17,8 @@ const Plot = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full items-center justify-center rounded-[12px] border border-line bg-bg-card">
-        <span className="animate-pulse text-text-muted">
+      <div className="flex h-full items-center justify-center rounded-xl border bg-card">
+        <span className="animate-pulse text-muted-foreground">
           Carregando gráfico...
         </span>
       </div>
