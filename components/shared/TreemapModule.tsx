@@ -2,13 +2,13 @@
 
 import { Suspense } from "react";
 import { useModuleData } from "@/hooks/useModuleData";
-import VariableSelector from "@/components/ui/VariableSelector";
-import SegmentFilter from "@/components/ui/SegmentFilter";
-import SummaryMetrics from "@/components/ui/SummaryMetrics";
+import VariableSelector from "@/components/observatorio/VariableSelector";
+import SegmentFilter from "@/components/observatorio/SegmentFilter";
+import SummaryMetrics from "@/components/observatorio/SummaryMetrics";
 import TreemapChart from "@/components/charts/TreemapChart";
-import Top20Table from "@/components/ui/Top20Table";
-import SearchInput from "@/components/ui/SearchInput";
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import Top20Table from "@/components/observatorio/Top20Table";
+import SearchInput from "@/components/observatorio/SearchInput";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Segment } from "@/lib/types";
 
 interface VarOption {
@@ -48,7 +48,7 @@ export default function TreemapModule({
   const currentVar = variables.find((v) => v.key === variable) ?? variables[0];
 
   return (
-    <Suspense fallback={<SkeletonBox className="h-[650px]" />}>
+    <Suspense fallback={<Skeleton className="rounded-xl h-[650px]" />}>
       <VariableSelector
         variables={variables}
         selected={variable}
@@ -64,10 +64,10 @@ export default function TreemapModule({
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <SkeletonBox key={i} className="h-20" />
+              <Skeleton key={i} className="rounded-xl h-20" />
             ))}
           </div>
-          <SkeletonBox className="h-[400px] lg:h-[650px]" />
+          <Skeleton className="rounded-xl h-[400px] lg:h-[650px]" />
         </div>
       ) : data ? (
         <>
@@ -88,7 +88,7 @@ export default function TreemapModule({
           />
 
           <div className="mt-6">
-            <h2 className="mb-3 text-xl font-bold">
+            <h2 className="mb-3 font-heading text-xl font-bold text-foreground">
               🏆 Top 20 Instituições
             </h2>
             <Top20Table
@@ -102,7 +102,7 @@ export default function TreemapModule({
           <SearchInput data={data.institutions} />
         </>
       ) : (
-        <div className="flex h-64 items-center justify-center text-text-muted">
+        <div className="flex h-64 items-center justify-center text-muted-foreground">
           Nenhum dado disponível
         </div>
       )}

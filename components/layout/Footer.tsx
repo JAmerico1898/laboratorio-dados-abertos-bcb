@@ -2,14 +2,14 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border bg-bg-surface">
+    <footer className="border-t bg-card">
       <div className="mx-auto max-w-container px-4 py-6">
-        <div className="space-y-1.5 text-center text-sm text-text-muted">
+        <div className="space-y-1.5 text-center text-sm text-muted-foreground">
           <p>
             Dúvidas? Sugestões?{" "}
             <Link
               href="/modulos/feedback"
-              className="font-semibold text-accent-cyan underline decoration-accent-cyan/50 underline-offset-2 transition-colors hover:text-text-primary"
+              className="font-semibold text-primary underline underline-offset-2 transition-colors hover:text-foreground"
             >
               Entre em contato!
             </Link>

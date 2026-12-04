@@ -1,192 +1,113 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* ── CSS Variables — Dark Cyan Financial Terminal Theme ── */
-:root {
-  --bg-primary: #0a0f1a;
-  --bg-card: #111827;
-  --bg-card-hover: #1a2332;
-  --bg-surface: #0d1321;
-  --border-color: rgba(34, 211, 238, 0.12);
-  --border-hover: rgba(34, 211, 238, 0.3);
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent-cyan: #22d3ee;
-  --accent-cyan-dim: rgba(34, 211, 238, 0.15);
-  --accent-emerald: #34d399;
-  --accent-rose: #fb7185;
-  --accent-amber: #fbbf24;
-  --accent-violet: #a78bfa;
-  --font-display: "Space Grotesk", sans-serif;
-  --font-mono: "Space Mono", monospace;
+@theme {
+  --container-container: 1200px;
+  --radius-pill: 99px;
 }
 
-/* ── Base ── */
-body {
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font-display);
-}
-
-/* ── Typography ── */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-display);
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-}
-
-/* ── Scrollbar ── */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 3px;
-}
-
-/* ── Hub Cards ── */
-@layer components {
-  .hub-card {
-    @apply relative overflow-hidden rounded-card border border-border bg-bg-card p-5;
-    min-height: 170px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .hub-card::before {
-    content: "";
-    @apply absolute left-0 right-0 top-0 h-[2px] opacity-0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      var(--accent-cyan),
-      transparent
-    );
-    transition: opacity 0.3s;
-  }
-  .hub-card:hover {
-    @apply border-border-hover bg-bg-card-hover;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 32px rgba(34, 211, 238, 0.06);
-  }
-  .hub-card:hover::before {
-    opacity: 1;
-  }
-
-  /* ── Variable Selector Cards ── */
-  .var-card {
-    @apply rounded-[14px] border-2 border-border bg-bg-card p-4 text-center;
-    transition: all 0.25s ease;
-  }
-  .var-card.selected {
-    border-color: var(--accent-cyan);
-    background: rgba(34, 211, 238, 0.08);
-    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.1);
-  }
-
-  /* ── Segment Pill ── */
-  .seg-pill {
-    @apply inline-block rounded-pill px-3 py-1 font-mono text-[11px] font-bold;
-    letter-spacing: 0.03em;
-  }
-
-  /* ── Badge Variants ── */
-  .badge-treemap {
-    background: rgba(34, 211, 238, 0.12);
-    color: var(--accent-cyan);
-  }
-  .badge-barras {
-    background: rgba(251, 191, 36, 0.12);
-    color: var(--accent-amber);
-  }
-  .badge-cartograma {
-    background: rgba(52, 211, 153, 0.12);
-    color: var(--accent-emerald);
-  }
-  .badge-custom {
-    background: rgba(167, 139, 250, 0.12);
-    color: var(--accent-violet);
-  }
-
-  /* ── Top 20 Table ── */
-  .top20-table {
-    @apply w-full overflow-hidden rounded-[12px] border border-border bg-bg-card;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-family: var(--font-display);
-  }
-  .top20-table th {
-    @apply border-b border-border bg-bg-surface px-4 py-3.5 text-left font-mono text-[10px] font-bold uppercase tracking-wider;
-    color: var(--accent-cyan);
-  }
-  .top20-table td {
-    @apply px-4 py-3 align-middle text-[13px];
-    border-bottom: 1px solid rgba(34, 211, 238, 0.06);
-  }
-  .top20-table tbody tr:hover {
-    background: rgba(34, 211, 238, 0.06);
-  }
-  .top20-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  /* ── API Badge ── */
-  .api-badge {
-    @apply mb-4 inline-flex items-center gap-1.5 rounded-pill border border-border px-4 py-1.5 font-mono text-[11px] font-bold tracking-wider;
-    color: var(--accent-cyan);
-    background: var(--accent-cyan-dim);
-  }
-  .api-badge::before {
-    content: "";
-    @apply h-1.5 w-1.5 rounded-full;
-    background: var(--accent-cyan);
-    box-shadow: 0 0 8px var(--accent-cyan);
-  }
-
-  /* ── Metric Card ── */
-  .metric-card {
-    @apply rounded-[12px] border border-border bg-bg-card p-4;
-  }
-  .metric-value {
-    @apply font-mono text-xl font-bold;
-    color: var(--accent-cyan);
-  }
-  .metric-label {
-    @apply font-display text-xs font-medium uppercase tracking-wider;
-    color: var(--text-muted);
-  }
-}
-
-/* ── Landing Page — Glass & Hero ── */
-.glass-card {
-  background: rgba(21, 26, 33, 0.4);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(114, 117, 125, 0.1);
-}
-.hero-gradient {
-  background: radial-gradient(
-    circle at 50% -20%,
-    rgba(133, 173, 255, 0.12) 0%,
-    rgba(10, 14, 20, 0) 70%
-  );
-}
-.material-symbols-outlined {
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-}
-
-/* ── Focus Indicators (Accessibility) ── */
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+    color: inherit;
+    letter-spacing: -0.02em;
+  }
   *:focus-visible {
-    @apply outline-none;
-    box-shadow: 0 0 0 2px var(--accent-cyan);
+    @apply outline-hidden;
+    box-shadow: 0 0 0 2px var(--ring);
     border-radius: 4px;
   }
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--background);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+}
+
+/* ── shadcn tokens (light theme, observatórios palette) ── */
+@theme inline {
+  --font-heading: var(--font-manrope);
+  --font-sans: var(--font-inter);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0e7490;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #5c6b7f;
+  --accent: #ecfeff;
+  --accent-foreground: #0f172a;
+  --destructive: #be123c;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0e7490;
+  --positive: #047857;
+  --warning: #a3560a;
+  /* Categorical palette, validated on white; same values as REGION_COLORS in lib/chart-theme.ts. */
+  --chart-1: #db2777;
+  --chart-2: #92400e;
+  --chart-3: #7c3aed;
+  --chart-4: #1e40af;
+  --chart-5: #047857;
+  --radius: 0.75rem;
 }

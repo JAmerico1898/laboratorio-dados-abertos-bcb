@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Space_Mono } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
+import { cn } from "@/lib/utils";
 
-const spaceGrotesk = Space_Grotesk({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-manrope",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
-const spaceMono = Space_Mono({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-inter",
   display: "swap",
-  weight: ["400", "700"],
 });
 
 export const metadata: Metadata = {
@@ -29,16 +28,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
-      <head>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="pt-BR" className={cn(manrope.variable, inter.variable)}>
       <body
-        className={`${spaceGrotesk.variable} ${spaceMono.variable} bg-bg-primary text-text-primary font-display antialiased`}
+        className="bg-background text-foreground font-sans antialiased"
       >
         {children}
       </body>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { formatBRL } from "@/lib/formatting";
+import { CHART_COLORS } from "@/lib/chart-theme";
 
 interface RegionData {
   name: string;
@@ -47,10 +48,10 @@ export default function DorlingCartogram({
     <div className="relative">
       {/* Total display */}
       <div className="mb-2 text-center">
-        <div className="font-mono text-[11px] uppercase tracking-widest text-text-muted">
+        <div className="font-sans tabular-nums text-[11px] uppercase tracking-widest text-muted-foreground">
           Crédito Total por Região
         </div>
-        <div className="font-mono text-2xl font-bold text-accent-cyan">
+        <div className="font-sans tabular-nums text-2xl font-bold text-primary">
           {formatBRL(total)}
         </div>
       </div>
@@ -65,13 +66,12 @@ export default function DorlingCartogram({
           aria-label="Cartograma de crédito por região do Brasil"
         >
           {/* Brazil outline */}
-          <path d={BRAZIL_PATH} fill="#111827" fillOpacity={0.4} />
+          <path d={BRAZIL_PATH} fill={CHART_COLORS.surfaceMuted} />
           <path
             d={BRAZIL_PATH}
             fill="none"
-            stroke="#1e293b"
+            stroke={CHART_COLORS.outline}
             strokeWidth={1.5}
-            opacity={0.5}
           />
 
           {/* Circles */}
@@ -83,19 +83,16 @@ export default function DorlingCartogram({
                 r={animated ? r.radius : 0}
                 fill={r.color}
                 fillOpacity={
-                  hovered === null || hovered === r.name ? 0.8 : 0.25
+                  hovered === null || hovered === r.name ? 1 : 0.25
                 }
-                stroke={r.color}
+                stroke={CHART_COLORS.surface}
                 strokeWidth={2}
-                strokeOpacity={
-                  hovered === null || hovered === r.name ? 0.4 : 0.15
-                }
                 style={{
                   transition: `r 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 150}ms, fill-opacity 0.3s, filter 0.3s`,
                   cursor: "pointer",
                   filter:
                     hovered === r.name
-                      ? "drop-shadow(0 0 20px rgba(255,255,255,0.15))"
+                      ? `drop-shadow(0 4px 12px ${CHART_COLORS.shadow})`
                       : "none",
                 }}
                 onMouseEnter={() => setHovered(r.name)}
@@ -111,8 +108,8 @@ export default function DorlingCartogram({
                 x={r.cx}
                 y={r.cy - 8}
                 textAnchor="middle"
-                className="pointer-events-none font-mono font-bold"
-                fill="#f1f5f9"
+                className="pointer-events-none font-sans tabular-nums font-bold"
+                fill={CHART_COLORS.onFill}
                 fontSize={Math.max(11, Math.min(15, r.radius / 6))}
                 opacity={
                   animated
@@ -129,8 +126,8 @@ export default function DorlingCartogram({
                 x={r.cx}
                 y={r.cy + 10}
                 textAnchor="middle"
-                className="pointer-events-none font-mono font-bold"
-                fill="#e2e8f0"
+                className="pointer-events-none font-sans tabular-nums font-bold"
+                fill={CHART_COLORS.onFill}
                 fontSize={Math.max(9, Math.min(13, r.radius / 7))}
                 opacity={
                   animated
@@ -147,8 +144,8 @@ export default function DorlingCartogram({
                 x={r.cx}
                 y={r.cy + 25}
                 textAnchor="middle"
-                className="pointer-events-none font-mono"
-                fill="#94a3b8"
+                className="pointer-events-none font-sans tabular-nums"
+                fill={CHART_COLORS.onFill}
                 fontSize={Math.max(8, Math.min(11, r.radius / 8))}
                 opacity={
                   animated

@@ -3,13 +3,26 @@
 import { useState, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import useSWR from "swr";
-import SegmentFilter from "@/components/ui/SegmentFilter";
+import SegmentFilter from "@/components/observatorio/SegmentFilter";
 import HBarChart from "@/components/charts/HBarChart";
-import { SkeletonBox } from "@/components/ui/Skeleton";
-import SegmentPill from "@/components/ui/SegmentPill";
+import { Skeleton } from "@/components/ui/skeleton";
+import SegmentPill from "@/components/observatorio/SegmentPill";
+import { Metric } from "@/components/observatorio/SummaryMetrics";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { INDICES, DEFAULT_SEGMENTS } from "@/lib/constants";
 import { formatBRL, formatPct } from "@/lib/formatting";
 import type { Segment, IndicesResponse, QuarterResponse } from "@/lib/types";
+
+const HEAD =
+  "h-auto bg-muted px-4 py-3.5 font-sans tabular-nums text-[10px] font-bold uppercase tracking-wider text-primary";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -75,7 +88,7 @@ export default function IndicesClient() {
       {/* Category-based index selector */}
       {Object.entries(CATEGORIES).map(([catName, keys]) => (
         <div key={catName} className="mb-3">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {catName}
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -84,29 +97,29 @@ export default function IndicesClient() {
               if (!def) return null;
               const isActive = selectedIndex === key;
               return (
-                <button
+                <Button
                   key={key}
+                  variant={isActive ? "default" : "outline"}
+                  aria-pressed={isActive}
                   onClick={() => setIndex(key)}
-                  className={`rounded-[10px] px-4 py-2 text-sm font-semibold transition-all ${
-                    isActive
-                      ? "bg-gradient-to-br from-accent-cyan to-cyan-600 text-bg-primary"
-                      : "border border-border bg-bg-card text-text-primary hover:border-border-hover hover:text-accent-cyan"
+                  className={`h-9 px-4 font-semibold ${
+                    isActive ? "" : "bg-card hover:border-primary/40 hover:text-primary"
                   }`}
                 >
                   {def.label}
-                </button>
+                </Button>
               );
             })}
           </div>
         </div>
       ))}
 
-      <div className="my-4 border-t border-border" />
+      <div className="my-4 border-t" />
 
       <SegmentFilter selected={segments} onChange={setSegments} />
 
       {!selectedIndex && (
-        <div className="flex h-64 items-center justify-center text-text-muted">
+        <div className="flex h-64 items-center justify-center text-muted-foreground">
           👆 Selecione um índice acima para visualizar os dados.
         </div>
       )}
@@ -115,10 +128,10 @@ export default function IndicesClient() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <SkeletonBox key={i} className="h-20" />
+              <Skeleton key={i} className="rounded-xl h-20" />
             ))}
           </div>
-          <SkeletonBox className="h-[500px]" />
+          <Skeleton className="rounded-xl h-[500px]" />
         </div>
       )}
 
@@ -126,42 +139,33 @@ export default function IndicesClient() {
         <>
           {/* Metrics */}
           <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <div className="metric-card">
-              <div className="metric-label">Mediana</div>
-              <div className="metric-value">
-                {indexDef.unit === "currency"
+            <Metric
+              label="Mediana"
+              value={
+                indexDef.unit === "currency"
                   ? formatBRL(data.median)
-                  : formatPct(data.median)}
-              </div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-label">Média</div>
-              <div className="metric-value">
-                {indexDef.unit === "currency"
+                  : formatPct(data.median)
+              }
+            />
+            <Metric
+              label="Média"
+              value={
+                indexDef.unit === "currency"
                   ? formatBRL(data.mean)
-                  : formatPct(data.mean)}
-              </div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-label">Nº de Instituições</div>
-              <div className="metric-value">{data.count}</div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-label">Índice</div>
-              <div className="metric-value text-base">{indexDef.label}</div>
-            </div>
-            <div className="metric-card">
-              <div className="metric-label">Período</div>
-              <div className="metric-value">{quarterData?.label ?? "—"}</div>
-            </div>
+                  : formatPct(data.mean)
+              }
+            />
+            <Metric label="Nº de Instituições" value={data.count} />
+            <Metric label="Índice" value={indexDef.label} valueClassName="text-base" />
+            <Metric label="Período" value={quarterData?.label ?? "—"} />
           </div>
 
-          <p className="mb-2 text-sm text-text-muted">
+          <p className="mb-2 text-sm text-muted-foreground">
             {indexDef.description}
           </p>
 
           {/* Sort toggle */}
-          <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-text-secondary">
+          <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground has-focus-visible:[&>span:first-of-type]:ring-3 has-focus-visible:[&>span:first-of-type]:ring-ring/50">
             <input
               type="checkbox"
               checked={sortReversed}
@@ -170,7 +174,7 @@ export default function IndicesClient() {
             />
             <span
               className={`inline-block h-5 w-9 rounded-full transition-colors ${
-                sortReversed ? "bg-accent-cyan" : "bg-bg-card"
+                sortReversed ? "bg-primary" : "bg-input"
               }`}
             >
               <span
@@ -195,47 +199,47 @@ export default function IndicesClient() {
 
           {/* Ranking table */}
           <div className="mt-6">
-            <h2 className="mb-3 text-xl font-bold">📋 Ranking Completo</h2>
-            <div className="overflow-x-auto">
-              <table className="top20-table">
-                <thead>
-                  <tr>
-                    <th className="w-12">#</th>
-                    <th>Instituição</th>
-                    <th className="w-24">Segmento</th>
-                    <th className="w-36 text-right">
+            <h2 className="mb-3 font-heading text-xl font-bold text-foreground">📋 Ranking Completo</h2>
+            <div className="overflow-hidden rounded-xl border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className={`${HEAD} w-12`}>#</TableHead>
+                    <TableHead className={HEAD}>Instituição</TableHead>
+                    <TableHead className={`${HEAD} w-24`}>Segmento</TableHead>
+                    <TableHead className={`${HEAD} w-36 text-right`}>
                       {indexDef.label.toUpperCase()}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(sortReversed
                     ? [...data.institutions].reverse()
                     : data.institutions
                   )
                     .slice(0, 20)
                     .map((inst, i) => (
-                      <tr key={inst.CodInst}>
-                        <td className="text-center font-mono text-sm font-bold text-text-muted">
+                      <TableRow key={inst.CodInst}>
+                        <TableCell className="px-4 py-3 text-center font-sans tabular-nums text-sm font-bold text-muted-foreground">
                           {i < 3
                             ? ["🏆", "🥈", "🥉"][i]
                             : `${i + 1}`}
-                        </td>
-                        <td className="text-sm font-bold text-text-primary">
+                        </TableCell>
+                        <TableCell className="whitespace-normal px-4 py-3 text-sm font-bold text-foreground">
                           {inst.NomeReduzido}
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
                           <SegmentPill segment={inst.Segmento} />
-                        </td>
-                        <td className="text-right font-mono text-sm font-bold text-text-primary">
+                        </TableCell>
+                        <TableCell className="px-4 py-3 text-right font-sans tabular-nums text-sm font-bold text-foreground">
                           {indexDef.unit === "currency"
                             ? formatBRL(inst.value)
                             : `${inst.value.toFixed(2)}%`}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </>

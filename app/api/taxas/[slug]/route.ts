@@ -19,9 +19,9 @@ function toISODate(val: unknown): string {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
-  const { slug } = params;
+  const { slug } = await params;
 
   const modality = MODALITIES.find((m) => m.slug === slug);
   if (!modality) {

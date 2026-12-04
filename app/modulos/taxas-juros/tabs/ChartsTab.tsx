@@ -4,7 +4,13 @@ import { useState } from "react";
 import useSWR from "swr";
 import PlotlyChart from "@/components/charts/PlotlyChart";
 import { MODALITIES } from "@/lib/constants";
-import { SkeletonBox } from "@/components/ui/Skeleton";
+import {
+  CHART_COLORS,
+  CHART_HEADING_FONT,
+  PLOTLY_FONT,
+  PLOTLY_HOVERLABEL,
+} from "@/lib/chart-theme";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
@@ -65,13 +71,14 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
   return (
     <>
       <div className="mb-4">
-        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted">
+        <label htmlFor="chart-modality" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Modalidade
         </label>
         <select
+          id="chart-modality"
           value={selectedMod}
           onChange={(e) => setSelectedMod(e.target.value)}
-          className="w-full rounded-[10px] border border-border bg-bg-card px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-none"
+          className="h-10 w-full rounded-lg border border-input bg-card px-4 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {mods.map((m) => (
             <option key={m.slug} value={m.slug}>
@@ -81,7 +88,7 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
         </select>
       </div>
 
-      {isLoading && <SkeletonBox className="h-[400px]" />}
+      {isLoading && <Skeleton className="rounded-xl h-[400px]" />}
 
       {!isLoading && chartData.x.length > 0 && (
         <>
@@ -93,7 +100,7 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
                   mode: "markers",
                   x: chartData.x,
                   y: chartData.y,
-                  marker: { color: "#22d3ee", size: 3, opacity: 0.6 },
+                  marker: { color: CHART_COLORS.primary, size: 3, opacity: 0.6 },
                   hovertemplate:
                     "%{x}<br>Mediana: %{y:,.2f}% a.a.<extra></extra>",
                 },
@@ -101,30 +108,25 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
               layout={{
                 paper_bgcolor: "transparent",
                 plot_bgcolor: "transparent",
-                font: {
-                  family: "Space Grotesk, Arial, Helvetica, sans-serif",
-                  color: "#94a3b8",
-                },
+                font: { ...PLOTLY_FONT, color: CHART_COLORS.muted },
                 margin: { l: 50, r: 20, t: 40, b: 40 },
                 title: {
                   text: `Mediana das Taxas: ${modName}`,
-                  font: { size: 15, color: "#f1f5f9", family: "Space Grotesk, Arial, Helvetica, sans-serif" },
+                  font: { size: 15, color: CHART_COLORS.foreground, family: CHART_HEADING_FONT },
                 },
                 xaxis: {
-                  gridcolor: "rgba(148,163,184,0.07)",
+                  gridcolor: CHART_COLORS.grid,
                   showline: false,
-                  title: "Período",
+                  title: { text: "Período", font: { color: CHART_COLORS.muted } },
+                  automargin: true,
                 },
                 yaxis: {
-                  gridcolor: "rgba(148,163,184,0.07)",
+                  gridcolor: CHART_COLORS.grid,
                   showline: false,
-                  title: "Taxa (% a.a.)",
+                  title: { text: "Taxa (% a.a.)", font: { color: CHART_COLORS.muted } },
+                  automargin: true,
                 },
-                hoverlabel: {
-                  bgcolor: "#1a1a2e",
-                  bordercolor: "rgba(34,211,238,0.3)",
-                  font: { color: "#f1f5f9", family: "Space Grotesk, Arial, Helvetica, sans-serif" },
-                },
+                hoverlabel: PLOTLY_HOVERLABEL,
                 autosize: true,
               }}
               config={{ displayModeBar: false, responsive: true }}
@@ -132,14 +134,14 @@ export default function ChartsTab({ segment }: { segment: "pf" | "pj" }) {
               style={{ width: "100%", height: "100%" }}
             />
           </div>
-          <p className="mt-2 text-center text-xs text-text-muted">
+          <p className="mt-2 text-center text-xs text-muted-foreground">
             📊 {data?.rates?.length?.toLocaleString() ?? 0} observações
           </p>
         </>
       )}
 
       {!isLoading && chartData.x.length === 0 && (
-        <div className="flex h-64 items-center justify-center text-text-muted">
+        <div className="flex h-64 items-center justify-center text-muted-foreground">
           Nenhum dado encontrado para esta modalidade.
         </div>
       )}

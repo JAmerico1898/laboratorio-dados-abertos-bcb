@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 const TYPES = ["💡 Sugestão", "❓ Dúvida", "🐛 Bug", "⭐ Elogio"];
 
@@ -37,41 +41,40 @@ export default function FeedbackForm() {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mx-auto max-w-2xl rounded-[16px] border border-border bg-bg-card p-6"
-    >
+    <Card className="mx-auto max-w-2xl">
+    <CardContent className="px-6 py-2">
+    <form onSubmit={handleSubmit}>
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label
             htmlFor="fb-name"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
           >
             Nome (opcional)
           </label>
-          <input
+          <Input
             id="fb-name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex.: Maria Silva"
-            className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none"
+            className="h-10 bg-card px-4"
           />
         </div>
         <div>
           <label
             htmlFor="fb-email"
-            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
           >
             E-mail (opcional)
           </label>
-          <input
+          <Input
             id="fb-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Ex.: maria@email.com"
-            className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none"
+            className="h-10 bg-card px-4"
           />
         </div>
       </div>
@@ -79,7 +82,7 @@ export default function FeedbackForm() {
       <div className="mb-4">
         <label
           htmlFor="fb-type"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted"
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
         >
           Tipo
         </label>
@@ -87,7 +90,7 @@ export default function FeedbackForm() {
           id="fb-type"
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="w-full rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary focus:border-accent-cyan focus:outline-none"
+          className="h-10 w-full rounded-lg border border-input bg-card px-4 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {TYPES.map((t) => (
             <option key={t} value={t}>
@@ -100,39 +103,41 @@ export default function FeedbackForm() {
       <div className="mb-4">
         <label
           htmlFor="fb-message"
-          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-text-muted"
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
         >
           Mensagem
         </label>
-        <textarea
+        <Textarea
           id="fb-message"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           rows={5}
           placeholder="Descreva sua sugestão, dúvida ou problema..."
           required
-          className="w-full resize-none rounded-[10px] border border-border bg-bg-surface px-4 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-cyan focus:outline-none"
+          className="resize-none bg-card px-4 py-2.5"
         />
       </div>
 
-      <button
+      <Button
         type="submit"
         disabled={status === "sending" || !message.trim()}
-        className="w-full rounded-[10px] bg-gradient-to-br from-accent-cyan to-cyan-600 px-6 py-3 font-display text-sm font-bold text-bg-primary transition-shadow hover:shadow-lg hover:shadow-accent-cyan/30 disabled:opacity-50"
+        className="h-11 w-full font-heading font-bold"
       >
         {status === "sending" ? "Enviando..." : "📤 Enviar"}
-      </button>
+      </Button>
 
       {status === "success" && (
-        <p className="mt-3 text-center text-sm font-semibold text-accent-emerald">
+        <p className="mt-3 text-center text-sm font-semibold text-positive">
           ✅ Enviado com sucesso!
         </p>
       )}
       {status === "error" && (
-        <p className="mt-3 text-center text-sm text-accent-rose">
+        <p className="mt-3 text-center text-sm text-destructive">
           Erro ao enviar. Tente novamente.
         </p>
       )}
     </form>
+    </CardContent>
+    </Card>
   );
 }
