@@ -1,6 +1,7 @@
 // Domain-agnostic agent loop: streams text, runs tools, sums usage.
 // Must not import anything BCB-specific; config and runner are passed in.
 import type Anthropic from "@anthropic-ai/sdk";
+import { costUsd, RESERVE_USD } from "./limits";
 import { buildSystemPrompt } from "./prompt";
 import type { SqlRunner } from "./sql";
 import { executeTool, TOOLS } from "./tools";
@@ -24,7 +25,17 @@ type ApiUsage = {
   cache_read_input_tokens?: number | null;
 };
 
-const MAX_OUTPUT_TOKENS = 16000;
+const MAX_OUTPUT_TOKENS = 4096;
+/** Tool result content sent to the model is capped (the UI query event keeps the full result). */
+export const MAX_TOOL_RESULT_CHARS = 32_768;
+const TRUNCATION_NOTE =
+  "\n[RESULTADO TRUNCADO: a saída excedeu o limite e foi cortada. Refine a consulta: menos linhas e colunas, agregue ou use LIMIT.]";
+
+/** Caps tool output to MAX_TOOL_RESULT_CHARS in total, ending with a note telling the model it was cut. */
+export function capToolResult(content: string): string {
+  if (content.length <= MAX_TOOL_RESULT_CHARS) return content;
+  return content.slice(0, MAX_TOOL_RESULT_CHARS - TRUNCATION_NOTE.length) + TRUNCATION_NOTE;
+}
 /** Longer earlier answers are truncated before being sent back to the model. */
 export const MAX_ASSISTANT_CHARS = 8000;
 export const MAX_HISTORY_CHARS = 100_000;
@@ -68,8 +79,12 @@ export async function runAgent(args: {
   runner: SqlRunner;
   emit: (e: StreamEvent) => void;
   signal?: AbortSignal;
+  /** Epoch ms after which no new tool round starts: the next call is the final, tool-less answer. */
+  deadline?: number;
+  now?: () => number;
 }): Promise<AgentResult> {
-  const { client, config, history, runner, emit, signal } = args;
+  const { client, config, history, runner, emit, signal, deadline } = args;
+  const now = args.now ?? Date.now;
   const usage: AgentUsage = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
   const sqls: string[] = [];
   let toolCalls = 0;
@@ -113,10 +128,16 @@ export async function runAgent(args: {
   }));
   const max = config.limits.maxToolCalls;
 
+  let emittedText = false;
+
   for (;;) {
     if (signal?.aborted) return;
-    // After the budget is spent, keep `tools` (history contains tool blocks) but forbid calling them.
-    const final = toolCalls >= max;
+    // Out of tool calls, past the per-question spend (the limits reservation) or past the deadline:
+    // keep `tools` (history contains tool blocks) but forbid calling them.
+    const final =
+      toolCalls >= max ||
+      costUsd(usage, config.pricing) >= RESERVE_USD ||
+      (deadline !== undefined && now() >= deadline);
     const stream = client.messages.stream(
       {
         model: config.model,
@@ -128,7 +149,14 @@ export async function runAgent(args: {
       },
       { signal },
     );
-    stream.on("text", (delta) => emit({ type: "text", delta }));
+    // Text of a later call must not run into the previous call's text.
+    let separate = emittedText;
+    stream.on("text", (delta) => {
+      if (separate) emit({ type: "text", delta: "\n\n" });
+      separate = false;
+      emittedText = true;
+      emit({ type: "text", delta });
+    });
     inflight = stream;
     const msg = await stream.finalMessage();
     inflight = undefined;
@@ -159,7 +187,7 @@ export async function runAgent(args: {
       results.push({
         type: "tool_result",
         tool_use_id: block.id,
-        content: out.content,
+        content: capToolResult(out.content),
         ...(out.isError ? { is_error: true } : {}),
       });
     }

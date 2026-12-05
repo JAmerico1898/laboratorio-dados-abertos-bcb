@@ -263,3 +263,14 @@ describe("SQL runner on the real curated tables", () => {
     assert.match(text, /trimestre INTEGER — valores: \d{6}/);
   });
 });
+
+describe("getSqlRunner retry after failure", () => {
+  test("a rejected creation is evicted, so the next call builds a new runner instead of replaying the failure", async () => {
+    const bad = { "bad name": "x.parquet" };
+    const first = getSqlRunner(bad);
+    await assert.rejects(first, /Invalid table name/);
+    const second = getSqlRunner(bad);
+    assert.notStrictEqual(second, first);
+    await assert.rejects(second, /Invalid table name/);
+  });
+});

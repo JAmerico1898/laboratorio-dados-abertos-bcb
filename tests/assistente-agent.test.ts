@@ -1,7 +1,8 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
-import { checkHistory, MAX_ASSISTANT_CHARS, MAX_HISTORY_CHARS, runAgent } from "@/lib/assistente/agent";
+import { capToolResult, checkHistory, MAX_ASSISTANT_CHARS, MAX_HISTORY_CHARS, MAX_TOOL_RESULT_CHARS, runAgent } from "@/lib/assistente/agent";
+import { RESERVE_USD } from "@/lib/assistente/limits";
 import type { SqlRunner } from "@/lib/assistente/sql";
 import type { AssistantConfig, ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -66,13 +67,21 @@ function fakeClient(next: (params: Record<string, unknown>, call: number) => Scr
 
 const userTurn = (text: string): ChatTurn => ({ role: "user", text });
 
-async function run(client: Anthropic, history: ChatTurn[], signal?: AbortSignal, onEvent?: () => void) {
+async function run(
+  client: Anthropic,
+  history: ChatTurn[],
+  signal?: AbortSignal,
+  onEvent?: () => void,
+  extra: { config?: AssistantConfig; runner?: SqlRunner; deadline?: number; now?: () => number } = {},
+) {
   const events: StreamEvent[] = [];
   const out = await runAgent({
     client,
-    config,
+    config: extra.config ?? config,
     history,
-    runner,
+    runner: extra.runner ?? runner,
+    deadline: extra.deadline,
+    now: extra.now,
     signal,
     emit: (e) => {
       events.push(e);
@@ -187,6 +196,84 @@ describe("runAgent", () => {
     await run(client, [userTurn("a"), { role: "assistant", text: "x".repeat(MAX_ASSISTANT_CHARS + 500) }, userTurn("b")]);
     const msgs = calls[0].messages as { content: string }[];
     assert.equal(msgs[1].content.length, MAX_ASSISTANT_CHARS);
+  });
+});
+
+describe("per-question bounds", () => {
+  const finalOnNone = (p: Record<string, unknown>, tool: () => Scripted) =>
+    (p.tool_choice as { type: string } | undefined)?.type === "none" ? textTurn("Final") : tool();
+
+  test("tool result sent to the model is capped and says it was truncated; the UI event keeps the full result", async () => {
+    const big = "x".repeat(200_000);
+    const bigRunner = {
+      describe: async () => "schema",
+      runQuery: async (sql: string) => ({ sql, columns: ["c"], rows: [[big]], truncated: false }),
+    } as SqlRunner;
+    const { client, calls } = fakeClient((_p, i) => (i === 0 ? toolTurn("t1") : textTurn("ok")));
+    const { events } = await run(client, [userTurn("oi")], undefined, undefined, { runner: bigRunner });
+    const msgs = calls[1].messages as { content: { content: string }[] }[];
+    const sent = msgs[msgs.length - 1].content[0].content;
+    assert.equal(sent.length, MAX_TOOL_RESULT_CHARS);
+    assert.match(sent, /TRUNCADO/);
+    const q = events.find((e) => e.type === "query");
+    assert.ok(q && q.type === "query" && (q.result.rows[0][0] as string).length === 200_000);
+  });
+
+  test("capToolResult leaves small results untouched", () => {
+    assert.equal(capToolResult("abc"), "abc");
+    assert.equal(capToolResult("y".repeat(MAX_TOOL_RESULT_CHARS)).length, MAX_TOOL_RESULT_CHARS);
+    assert.doesNotMatch(capToolResult("y".repeat(MAX_TOOL_RESULT_CHARS)), /TRUNCADO/);
+  });
+
+  test("max_tokens is 4096", async () => {
+    const { client, calls } = fakeClient(() => textTurn("ok"));
+    await run(client, [userTurn("oi")]);
+    assert.equal(calls[0].max_tokens, 4096);
+  });
+
+  test("once spend reaches the reservation, the next call is a final call without tools", async () => {
+    // 5 output tokens at $100k/MTok = $0.50 >= reservation after the first call.
+    const costly = { ...config, pricing: { inputPerMTok: 0, outputPerMTok: (RESERVE_USD * 1_000_000) / 5, cacheWritePerMTok: 0, cacheReadPerMTok: 0 } } as AssistantConfig;
+    const { client, calls } = fakeClient((p) => finalOnNone(p, () => toolTurn("t" + Math.random())));
+    const { out } = await run(client, [userTurn("oi")], undefined, undefined, { config: costly });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].tool_choice, undefined);
+    assert.deepEqual(calls[1].tool_choice, { type: "none" });
+    assert.equal(out.error, undefined);
+  });
+
+  test("below the reservation the loop keeps using tools", async () => {
+    const { client, calls } = fakeClient((p, i) => (i < 3 ? toolTurn("t" + i) : finalOnNone(p, () => textTurn("ok"))));
+    await run(client, [userTurn("oi")]);
+    assert.equal(calls.length, 4);
+    assert.equal(calls[3].tool_choice, undefined);
+  });
+
+  test("after the deadline the next call is final without tools", async () => {
+    let t = 0;
+    const { client, calls } = fakeClient((p, i) => {
+      if (i === 0) t = 2000; // the first call takes us past the deadline
+      return finalOnNone(p, () => toolTurn("t" + Math.random()));
+    });
+    await run(client, [userTurn("oi")], undefined, undefined, { deadline: 1000, now: () => t });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].tool_choice, undefined);
+    assert.deepEqual(calls[1].tool_choice, { type: "none" });
+  });
+
+  test("text of a later call is separated from the earlier text", async () => {
+    const pre: Scripted = { ...toolTurn("t1"), content: [{ type: "text", text: "Vou consultar." }, ...toolTurn("t1").content] };
+    const { client } = fakeClient((_p, i) => (i === 0 ? pre : textTurn("Resposta")));
+    const { events } = await run(client, [userTurn("oi")]);
+    const text = events.filter((e) => e.type === "text").map((e) => (e as { delta: string }).delta).join("");
+    assert.equal(text, "Vou consultar.\n\nResposta");
+  });
+
+  test("no separator when the earlier call emitted no text", async () => {
+    const { client } = fakeClient((_p, i) => (i === 0 ? toolTurn("t1") : textTurn("Resposta")));
+    const { events } = await run(client, [userTurn("oi")]);
+    const text = events.filter((e) => e.type === "text").map((e) => (e as { delta: string }).delta).join("");
+    assert.equal(text, "Resposta");
   });
 });
 
