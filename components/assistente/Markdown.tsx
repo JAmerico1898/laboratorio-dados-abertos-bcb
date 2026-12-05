@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { parseBlocks } from "./markdown-parse";
+import { parseBlocks, tokenizeInline } from "./markdown-parse";
 
 // Minimal markdown renderer for untrusted model output. It builds React
 // elements only (text is escaped by React, no HTML is ever parsed), and links
@@ -8,26 +8,17 @@ import { parseBlocks } from "./markdown-parse";
 // **bold**, *italic*, `code`.
 
 function inline(text: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let i = 0;
-  while ((m = re.exec(text))) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const t = m[0];
-    if (t.startsWith("**")) out.push(<strong key={i++}>{t.slice(2, -2)}</strong>);
-    else if (t.startsWith("`"))
-      out.push(
-        <code key={i++} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">
-          {t.slice(1, -1)}
+  return tokenizeInline(text).map((t, i): ReactNode => {
+    if (t.kind === "strong") return <strong key={i}>{t.text}</strong>;
+    if (t.kind === "em") return <em key={i}>{t.text}</em>;
+    if (t.kind === "code")
+      return (
+        <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">
+          {t.text}
         </code>
       );
-    else out.push(<em key={i++}>{t.slice(1, -1)}</em>);
-    last = m.index + t.length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
+    return t.text;
+  });
 }
 
 export default function Markdown({ text }: { text: string }) {

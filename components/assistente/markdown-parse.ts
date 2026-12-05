@@ -78,3 +78,24 @@ export function parseBlocks(text: string): Block[] {
   }
   return blocks;
 }
+
+export type InlineToken = { kind: "text" | "strong" | "code" | "em"; text: string };
+
+// `_italic_` only at word boundaries, so snake_case metric keys keep their underscores.
+const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|(?<!\w)_[^_\s][^_]*_(?!\w))/g;
+
+/** Splits a line of text into plain/strong/code/em tokens (markers stripped). */
+export function tokenizeInline(text: string): InlineToken[] {
+  const out: InlineToken[] = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE)) {
+    if (m.index > last) out.push({ kind: "text", text: text.slice(last, m.index) });
+    const t = m[0];
+    if (t.startsWith("**")) out.push({ kind: "strong", text: t.slice(2, -2) });
+    else if (t.startsWith("`")) out.push({ kind: "code", text: t.slice(1, -1) });
+    else out.push({ kind: "em", text: t.slice(1, -1) });
+    last = m.index + t.length;
+  }
+  if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+  return out;
+}

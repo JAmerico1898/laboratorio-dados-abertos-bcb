@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { parseBlocks } from "@/components/assistente/markdown-parse";
+import { parseBlocks, tokenizeInline } from "@/components/assistente/markdown-parse";
 
 describe("parseBlocks always advances", () => {
   for (const [name, input] of [
@@ -27,5 +27,23 @@ describe("parseBlocks always advances", () => {
 
   test("separator splits heading lines", () => {
     assert.deepEqual(parseBlocks("# a\u2028b").map((b) => b.kind), ["heading", "para"]);
+  });
+});
+
+describe("tokenizeInline", () => {
+  const kinds = (s: string) => tokenizeInline(s).map((t) => `${t.kind}:${t.text}`);
+  test("snake_case keys keep their underscores", () => {
+    assert.deepEqual(kinds("credito_pct_ativos e _x_y_z"), ["text:credito_pct_ativos e _x_y_z"]);
+    assert.deepEqual(kinds("use `credito_pct_ativos`"), ["text:use ", "code:credito_pct_ativos"]);
+  });
+  test("real italics and bold still work", () => {
+    assert.deepEqual(kinds("um _termo_ e *outro* e **forte**"), [
+      "text:um ",
+      "em:termo",
+      "text: e ",
+      "em:outro",
+      "text: e ",
+      "strong:forte",
+    ]);
   });
 });
