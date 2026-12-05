@@ -77,8 +77,6 @@ export default function Chat({ name, examples, footerNotice }: ChatProps) {
         if (e.type === "text") {
           answer += e.delta;
           patch((m) => ({ ...m, text: answer }));
-        } else if (e.type === "query") {
-          patch((m) => ({ ...m, queries: [...(m.queries ?? []), e.result] }));
         } else if (e.type === "chart") {
           patch((m) => ({ ...m, charts: [...(m.charts ?? []), e.spec] }));
         } else if (e.type === "error") {

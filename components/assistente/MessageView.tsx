@@ -2,15 +2,13 @@ import { memo } from "react";
 import { AlertCircleIcon } from "lucide-react";
 import Markdown from "./Markdown";
 import ChartBlock from "./ChartBlock";
-import QueryDetails from "./QueryDetails";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ChartSpec, QueryResult } from "@/lib/assistente/types";
+import type { ChartSpec } from "@/lib/assistente/types";
 
 export type UiMessage = {
   id: number;
   role: "user" | "assistant";
   text: string;
-  queries?: QueryResult[];
   charts?: ChartSpec[];
   error?: string;
   pending?: boolean;
@@ -36,11 +34,6 @@ function MessageView({ message }: { message: UiMessage }) {
       )}
       {message.text && <Markdown text={message.text} />}
       {message.charts?.map((c, i) => <ChartBlock key={i} spec={c} />)}
-      {message.queries && message.queries.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {message.queries.map((q, i) => <QueryDetails key={i} result={q} />)}
-        </div>
-      )}
       {message.error && (
         <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive">
           <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
