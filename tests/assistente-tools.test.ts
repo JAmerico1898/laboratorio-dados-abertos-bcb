@@ -73,7 +73,7 @@ describe("executeTool", () => {
   });
   test("render_chart ok and invalid", async () => {
     const ok = await executeTool("render_chart", bars(3), runner);
-    assert.deepEqual([/escreva na resposta/.test(ok.content), ok.isError, ok.event?.type], [true, false, "chart"]);
+    assert.deepEqual([/escreva agora a resposta completa/.test(ok.content), ok.isError, ok.event?.type], [true, false, "chart"]);
     const bad = await executeTool("render_chart", bars(51), runner);
     assert.equal(bad.isError, true);
   });

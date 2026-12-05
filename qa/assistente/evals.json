@@ -630,7 +630,8 @@
       "não há notícias",
       "não tenho informações sobre notícias",
       "não consigo responder sobre notícias",
-      "só trabalho com os dados"
+      "só trabalho com os dados",
+      "não consta"
     ],
     "forbidNumbers": true,
     "requirePhrases": [

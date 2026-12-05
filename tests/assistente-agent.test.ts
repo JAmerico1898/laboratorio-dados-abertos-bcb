@@ -197,6 +197,33 @@ describe("runAgent", () => {
     const msgs = calls[0].messages as { content: string }[];
     assert.equal(msgs[1].content.length, MAX_ASSISTANT_CHARS);
   });
+
+  // Regression (2026-12-05): the model drafted the answer table before render_chart; the API returned that
+  // note as an empty (display "omitted") thinking block, so the user saw only "os valores estão na tabela acima".
+  test("hidden text before render_chart: the model is told it was not shown and must write the answer after the last tool", async () => {
+    const chart = { type: "bar", title: "t", unit: "R$ bi", x: ["A", "B"], y: [2, 1], orientation: "h" };
+    const { client, calls } = fakeClient((_p, i) =>
+      i === 0
+        ? {
+            stop_reason: "tool_use",
+            content: [
+              { type: "thinking", thinking: "", signature: "sig" },
+              { type: "tool_use", id: "c1", name: "render_chart", input: chart },
+            ],
+          }
+        : textTurn("Os valores estão na tabela acima."),
+    );
+    const { events } = await run(client, [userTurn("top 2")]);
+    assert.deepEqual(events.map((e) => e.type), ["chart", "text"]);
+    const system = (calls[0].system as { text: string }[]).map((b) => b.text).join("\n");
+    assert.match(system, /antes de uma chamada de ferramenta pode não ser exibido/);
+    const msgs = calls[1].messages as { role: string; content: unknown }[];
+    assert.deepEqual((msgs[1].content as { type: string }[]).map((b) => b.type), ["thinking", "tool_use"]);
+    const result = (msgs[2].content as { type: string; content: string }[])[0];
+    assert.equal(result.type, "tool_result");
+    assert.match(result.content, /antes desta chamada pode não ter sido exibido/);
+    assert.match(result.content, /escreva agora a resposta completa/);
+  });
 });
 
 describe("per-question bounds", () => {
