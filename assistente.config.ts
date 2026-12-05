@@ -70,7 +70,7 @@ export const assistantConfig: AssistantConfig = {
   limits: {
     ipPerDay: num(process.env.ASSISTENTE_LIMITE_IP_DIA, 20),
     usdPerDay: num(process.env.ASSISTENTE_LIMITE_DIA_USD, 10),
-    usdPerMonth: num(process.env.ASSISTENTE_LIMITE_MES_USD, 100),
+    usdPerMonth: num(process.env.ASSISTENTE_LIMITE_MES_USD, 50),
     maxTurns: 20,
     maxToolCalls: 8,
   },

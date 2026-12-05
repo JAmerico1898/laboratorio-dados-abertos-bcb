@@ -27,7 +27,7 @@ Claude never quotes a number from memory. Every figure comes from a tool call ag
 | 10 | Rate-limit store | Upstash Redis via Vercel Marketplace, `@upstash/ratelimit` | Neon; Vercel Firewall |
 | 11 | Logging | Anonymous log: question, SQL, success/error, tokens, latency, IP hash only. 90-day TTL in Redis. Footer notice in the chat. | Metrics only; nothing |
 | 12 | Claude client | `@anthropic-ai/sdk` directly with `ANTHROPIC_API_KEY`, same pattern as `projeto-anbima`. Model from env `MODEL_ASSISTENTE` (default `claude-sonnet-5-5`). Billed to the user's Anthropic account (monthly free credit). | AI SDK + AI Gateway |
-| 13 | Budget | App-side ceilings tracked in Redis from `usage` tokens: **$10/day** and **$100/month**, with a friendly message when reached. Plus a $100 limit in the Anthropic console as a backstop. | Console limit only |
+| 13 | Budget | App-side ceilings tracked in Redis from `usage` tokens: **$10/day** and **$50/month**, with a friendly message when reached. Plus a $50 limit in the Anthropic console as a backstop. | Console limit only |
 | 14 | Scope strictness | Numbers only from tool results. Short concept explanations allowed, using the `metricas` dictionary. Interpretation allowed, labelled as such. Refuse investment advice and external data (Selic, news, forecasts), suggesting what the data can answer instead. | Strict-only; loose |
 | 15 | Release gate | Automated eval set + manual test by the owner | Either alone |
 | 16 | Name | TBD. Placeholder constant `ASSISTANT_NAME = "Assistente"` in `lib/constants.ts` | — |
@@ -90,7 +90,7 @@ Each phase is a vertical slice with its own check.
 | 1 | `lib/indices.ts` refactor + `build_assistant_dataset.mts` + parity test (sample values vs `/api/indices` and `/api/ifdata`) | Parity test green; API snapshot (qa tooling) identical to before |
 | 2 | `/api/assistente`: SDK, tools, prompt caching, streaming, tool-call cap | 5 golden questions answered correctly via curl |
 | 3 | Chat UI: tables, `render_chart`, "Ver consulta", `localStorage`, example questions, home card in `MODULES` | Screenshots at 1440 and 390 px |
-| 4 | Upstash: 20/IP/day, $10/day, $100/month, anonymous log, footer notice | Tests drive each limit to its ceiling and see the friendly message |
+| 4 | Upstash: 20/IP/day, $10/day, $50/month, anonymous log, footer notice | Tests drive each limit to its ceiling and see the friendly message |
 | 5 | Full eval set: ~30 golden + ~8 trap questions in `qa/assistente/evals.json`, runner script | 100% numbers within tolerance, 100% traps refused, mean cost < $0.15/question; then manual test by owner |
 | 6 (later) | `entidade_map`: rates institution → IF.data conglomerate (CNPJ if available, else name match + manual review) | — |
 
