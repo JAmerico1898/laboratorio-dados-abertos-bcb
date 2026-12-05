@@ -86,7 +86,7 @@ const ROWS: HubCard[][] = [
     {
       href: "/modulos/assistente",
       icon: MessageSquare,
-      title: "Assistente",
+      title: "Fale com Delfos",
       description:
         "Pergunte em português e receba respostas com gráfico e a consulta aos dados.",
     },

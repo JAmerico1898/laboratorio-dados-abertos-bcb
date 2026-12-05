@@ -78,7 +78,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: "assistente",
-    title: "Assistente de dados",
+    title: "Delfos — assistente de dados",
     icon: "💬",
     description: "Pergunte em português e veja a resposta com a consulta aos dados",
     vizType: "custom",

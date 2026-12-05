@@ -3,7 +3,7 @@
 import path from "node:path";
 import type { AssistantConfig } from "@/lib/assistente/types";
 
-export const ASSISTANT_NAME = "Assistente";
+export const ASSISTANT_NAME = "Delfos";
 
 const table = (name: string) =>
   path.join(process.cwd(), "data", "assistente", `${name}.parquet`);
