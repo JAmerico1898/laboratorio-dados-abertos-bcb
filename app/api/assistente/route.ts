@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // after() (reconcile + log) stops at maxDuration, so the agent must finish well before it.
 export const maxDuration = 300;
 // No new tool round after this; the final call (<= 4096 tokens, about a minute) plus after() fit in the remaining time.
-const LOOP_DEADLINE_MS = 180_000;
+const LOOP_DEADLINE_MS = 150_000;
 
 const MAX_TURN_CHARS = 4000;
 

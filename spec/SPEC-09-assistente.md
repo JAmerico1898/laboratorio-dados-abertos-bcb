@@ -1,6 +1,6 @@
 # SPEC-09: Module — Data Assistant (name TBD)
 
-Status: approved design, not started (2026-12-04).
+Status: implemented (2026-12-04) — feat/assistente; eval gate passed (33/33 numbers, 8/8 traps, ~$0.016/question).
 Decisions come from a grill-me session; each one is recorded in "Decisions" with the alternative that was rejected.
 
 ## Overview

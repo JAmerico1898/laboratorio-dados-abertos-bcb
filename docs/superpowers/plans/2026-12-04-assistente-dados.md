@@ -15,7 +15,7 @@
 - Before writing Next.js code, read the matching page under `node_modules/next/dist/docs/` (AGENTS.md rule). Relevant: `app/api-reference/config/next-config-js/serverExternalPackages.md`, route handlers, streaming.
 - Before writing Anthropic SDK code, load the `claude-api` skill (tool use, streaming, prompt caching, current Sonnet pricing). Do not write prices from memory.
 - Model from env `MODEL_ASSISTENTE`, default `claude-sonnet-5-5`.
-- Limits from env: `ASSISTENTE_LIMITE_IP_DIA=20`, `ASSISTENTE_LIMITE_DIA_USD=10`, `ASSISTENTE_LIMITE_MES_USD=100`. Days and months are counted in `America/Sao_Paulo`.
+- Limits from env: `ASSISTENTE_LIMITE_IP_DIA=20`, `ASSISTENTE_LIMITE_DIA_USD=10`, `ASSISTENTE_LIMITE_MES_USD=50`. Days and months are counted in `America/Sao_Paulo`.
 - Redis credentials: `KV_REST_API_URL`, `KV_REST_API_TOKEN` (pass explicitly to `new Redis({url, token})`). IP hashing salt: `ASSISTENTE_IP_SALT`.
 - Max 8 tool calls per question. SQL: single `SELECT`/`WITH` statement, 5 s timeout, 200-row cap. Max 20 user turns per conversation.
 - UI copy in pt-BR. Code, comments, commits in English.
@@ -287,7 +287,7 @@ Credit reports use a different institution registry (`cadastro_credito_*`, tipo 
 
 - [ ] **Step 1:** `rtk npm run lint`, `rtk npx tsc --noEmit`, `rtk npm test`, `rtk npm run build`. All clean.
 - [ ] **Step 2:** API snapshot of existing routes identical to `qa/out/api-pre-assistente`.
-- [ ] **Step 3:** Owner sets `ANTHROPIC_API_KEY` and `ASSISTENTE_IP_SALT` in Vercel (Production + Preview) and the $100 limit in the Anthropic console.
+- [ ] **Step 3:** Owner sets `ANTHROPIC_API_KEY` and `ASSISTENTE_IP_SALT` in Vercel (Production + Preview) and the $50 limit in the Anthropic console.
 - [ ] **Step 4:** Open the PR from `feat/assistente`; preview: health route, 3 questions, limit message. Update `spec/SPEC-09-assistente.md` status and the memory note.
 
 ## Out of scope (later)
