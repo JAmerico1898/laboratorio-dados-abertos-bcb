@@ -6,6 +6,7 @@ import {
   ChartSpline,
   Globe,
   Map,
+  MessageSquare,
   Percent,
   User,
   Wallet,
@@ -81,6 +82,13 @@ const ROWS: HubCard[][] = [
       icon: Globe,
       title: "Crédito Total",
       description: "Cartograma com o total de crédito por região do Brasil",
+    },
+    {
+      href: "/modulos/assistente",
+      icon: MessageSquare,
+      title: "Assistente",
+      description:
+        "Pergunte em português e receba respostas com gráfico e a consulta aos dados.",
     },
   ],
 ];

@@ -6,10 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "build:assistente": "tsx scripts/build_assistant_dataset.mts",
+    "test": "tsx --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@base-ui/react": "^1.9.0",
+    "@duckdb/node-api": "^2.0.1-r.1",
+    "@upstash/redis": "^1.41.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -36,6 +41,7 @@
     "eslint-config-next": "^16.5.0",
     "postcss": "^8",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

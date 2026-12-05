@@ -575,7 +575,7 @@ export async function extractCreditVariable(
  * Reads the consolidated prudential Resumo. Returns null when the Resumo is
  * unavailable, so callers can fall back to not filtering at all.
  */
-async function getMaterialCodes(
+export async function getMaterialCodes(
   anomes: number,
   institutions: InstitutionBase[]
 ): Promise<Set<number> | null> {

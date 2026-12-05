@@ -36,6 +36,19 @@ jobs:
       - name: Run prefetch script
         run: python scripts/prefetch_data.py
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      # Keeps data/assistente/*.parquet in sync with the screens' data (the assistant must not drift).
+      - name: Build assistant dataset
+        run: npm run build:assistente
+
       - name: Show generated artifacts
         run: |
           echo "=== latest_quarter.txt ==="

@@ -1,26 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getLatestQuarter,
-  buildInstitutionTable,
-  buildCreditInstitutionTable,
-  extractVariable,
-  extractVariableAnnualized,
-  extractCreditVariable,
-  applyMaterialityFilter,
-  filterBySegments,
-  computeSummary,
-} from "@/lib/data";
-import {
-  VAR_KEY_MAP,
-  MODULO3_VARS,
-  MODULO4_VARS,
-  MODULO6_VARS,
-  RELATORIO_CREDITO_PF,
-  RELATORIO_CREDITO_PJ,
-  RELATORIO_CREDITO_GEO,
-  TIPO_PRUDENCIAL,
-  TIPO_CREDITO,
-} from "@/lib/constants";
+import { getLatestQuarter, filterBySegments, computeSummary } from "@/lib/data";
+import { computeIfdataVariable } from "@/lib/ifdata";
 
 export const runtime = "nodejs";
 
@@ -41,64 +21,14 @@ export async function GET(
 
   const quarter = getLatestQuarter();
 
-  const isCredit =
-    report === RELATORIO_CREDITO_PF ||
-    report === RELATORIO_CREDITO_PJ ||
-    report === RELATORIO_CREDITO_GEO;
-
-  // Credit reports use the IF.data internal API's prudential-coded registry
-  // (tipo=1009); the balance-sheet reports use the OData registry (CNPJ8).
-  const institutions = isCredit
-    ? await buildCreditInstitutionTable(quarter)
-    : await buildInstitutionTable(quarter);
-  if (institutions.length === 0) {
-    return NextResponse.json(
-      { institutions: [], total: 0, systemTotal: 0, count: 0, top5Share: 0, quarter, variable: variableKey },
-      { headers: { "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400" } }
-    );
+  const rows = await computeIfdataVariable(report, variableKey, quarter, {
+    annualized,
+    materiality: true,
+  });
+  if (rows === null) {
+    return NextResponse.json({ error: `Unknown variable: ${variableKey}` }, { status: 400 });
   }
-
-  let data;
-
-  // Credit reports use a different extraction pattern.
-  // Note: credit reports (Geo/PF/PJ) only exist at tipo=1 in IF.data.
-  if (report === RELATORIO_CREDITO_PF) {
-    const varDef = MODULO3_VARS.find((v) => v.key === variableKey);
-    if (!varDef) {
-      return NextResponse.json({ error: `Unknown variable: ${variableKey}` }, { status: 400 });
-    }
-    data = await extractCreditVariable(quarter, TIPO_CREDITO, report, varDef.grupo, institutions);
-  } else if (report === RELATORIO_CREDITO_PJ) {
-    const varDef = MODULO4_VARS.find((v) => v.key === variableKey);
-    if (!varDef) {
-      return NextResponse.json({ error: `Unknown variable: ${variableKey}` }, { status: 400 });
-    }
-    data = await extractCreditVariable(quarter, TIPO_CREDITO, report, varDef.grupo, institutions);
-  } else if (report === RELATORIO_CREDITO_GEO) {
-    const varDef = MODULO6_VARS.find((v) => v.key === variableKey);
-    if (!varDef) {
-      return NextResponse.json({ error: `Unknown variable: ${variableKey}` }, { status: 400 });
-    }
-    data = await extractVariable(quarter, TIPO_CREDITO, report, varDef.nomeColuna, institutions);
-  } else {
-    // Standard reports (1, 2, 3, 4)
-    const nomeColuna = VAR_KEY_MAP[variableKey];
-    if (!nomeColuna) {
-      return NextResponse.json({ error: `Unknown variable: ${variableKey}` }, { status: 400 });
-    }
-
-    if (annualized) {
-      data = await extractVariableAnnualized(quarter, report, nomeColuna, institutions);
-    } else {
-      data = await extractVariable(quarter, TIPO_PRUDENCIAL, report, nomeColuna, institutions);
-    }
-  }
-
-  // Materiality filter reads the consolidated Resumo (balance-sheet, CNPJ8) and
-  // only applies to those reports; credit uses prudential codes, so skip it.
-  if (!isCredit) {
-    data = await applyMaterialityFilter(data, quarter, institutions);
-  }
+  let data = rows;
 
   // Compute system-wide total (all segments) before filtering
   const { total: systemTotal } = computeSummary(data);

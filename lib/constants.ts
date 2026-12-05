@@ -76,6 +76,13 @@ export const MODULES: ModuleDef[] = [
     description: "Cartograma do Brasil com o total de crédito por região",
     vizType: "cartograma",
   },
+  {
+    slug: "assistente",
+    title: "Assistente de dados",
+    icon: "💬",
+    description: "Pergunte em português e veja a resposta com a consulta aos dados",
+    vizType: "custom",
+  },
 ];
 
 // ─────────────────────────────────────────────
