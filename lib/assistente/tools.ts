@@ -94,7 +94,7 @@ export async function executeTool(
       }
       case "render_chart": {
         const spec = validateChartSpec(input);
-        return { content: "ok", event: { type: "chart", spec }, isError: false };
+        return { content: "Gráfico exibido. O usuário não vê os valores em texto: escreva na resposta os nomes e valores (tabela).", event: { type: "chart", spec }, isError: false };
       }
       default:
         return { content: `Ferramenta desconhecida: ${name}`, isError: true };
