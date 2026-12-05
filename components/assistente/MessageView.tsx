@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { AlertCircleIcon } from "lucide-react";
 import Markdown from "./Markdown";
 import ChartBlock from "./ChartBlock";
@@ -15,7 +16,7 @@ export type UiMessage = {
   pending?: boolean;
 };
 
-export default function MessageView({ message }: { message: UiMessage }) {
+function MessageView({ message }: { message: UiMessage }) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -49,3 +50,6 @@ export default function MessageView({ message }: { message: UiMessage }) {
     </div>
   );
 }
+
+// patch() in Chat keeps the identity of untouched messages, so only the streaming one re-renders.
+export default memo(MessageView);

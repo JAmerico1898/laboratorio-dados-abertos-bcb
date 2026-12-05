@@ -44,8 +44,12 @@ export default function Chat({ name, examples, footerNotice }: ChatProps) {
     return () => abort.current?.abort();
   }, []);
 
+  // Follow the stream only while the reader is already near the bottom; never yank someone reading above.
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    const el = bottom.current;
+    if (!el) return;
+    const gap = el.getBoundingClientRect().top - window.innerHeight;
+    if (gap < 160) el.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [messages]);
 
   const send = useCallback(
@@ -58,6 +62,8 @@ export default function Chat({ name, examples, footerNotice }: ChatProps) {
       setMessages((m) => [...m, userMsg, { id: aId, role: "assistant", text: "", pending: true }]);
       setInput("");
       setBusy(true);
+      // A new question always scrolls into view, whatever the reader was looking at.
+      requestAnimationFrame(() => bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" }));
 
       const ctrl = new AbortController();
       abort.current = ctrl;

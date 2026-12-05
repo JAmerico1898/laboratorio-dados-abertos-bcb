@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import PlotlyChart from "@/components/charts/PlotlyChart";
 import {
   CHART_COLORS,
@@ -16,7 +17,7 @@ const MAX_LABEL = 24;
 
 const short = (s: string) => (s.length > MAX_LABEL ? s.slice(0, MAX_LABEL - 1) + "…" : s);
 
-export default function ChartBlock({ spec }: { spec: ChartSpec }) {
+function ChartBlock({ spec }: { spec: ChartSpec }) {
   const horizontal = spec.type === "bar" && spec.orientation === "h";
   const names = spec.series ? [...new Set(spec.series)] : [""];
   const multi = names.length > 1;
@@ -98,3 +99,6 @@ export default function ChartBlock({ spec }: { spec: ChartSpec }) {
     </figure>
   );
 }
+
+// Same spec object => same props => no Plotly.react while text streams.
+export default memo(ChartBlock);
