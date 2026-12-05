@@ -263,6 +263,18 @@ def fetch_taxas_juros():
             log.error(f"  Error: {mod} -> {e}")
 
 
+def write_manifest(latest, quarters):
+    manifest = {
+        "latest_quarter": latest,
+        "quarters": quarters,
+        "generated_at": datetime.now().isoformat(),
+        "files": sorted([f.name for f in DATA_DIR.glob("*.parquet")]),
+    }
+    (DATA_DIR / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False)
+    )
+
+
 def main():
     start = time.time()
     log.info("=" * 60)
@@ -271,7 +283,18 @@ def main():
 
     # 1. Find latest quarter
     log.info("Step 1: Finding latest quarter...")
-    latest = find_latest_quarter_raw()
+    try:
+        latest = find_latest_quarter_raw()
+    except RuntimeError as e:
+        # The IF.data OData API sometimes answers 500 to every query (seen on
+        # 2026-12-02 and 2026-12-04). Keep the IF.data files on disk and still
+        # update the series that come from other BCB services.
+        latest = int((DATA_DIR / "latest_quarter.txt").read_text().strip())
+        print(f"::warning::IF.data OData unavailable ({e}); keeping quarter {latest}.")
+        log.warning(f"  IF.data unavailable, keeping {latest}. Skipping to Taxas de Juros.")
+        fetch_taxas_juros()
+        write_manifest(latest, get_last_n_quarters(latest, n=5))
+        return
     # 5 quarters: the DRE accumulates within the semester, so a 12-month window
     # ending in Q1/Q3 also needs the same quarter of the previous year
     # (see dreAnnualWindow in lib/data.ts).
@@ -332,15 +355,7 @@ def main():
     fetch_taxas_juros()
 
     # 8. Manifest
-    manifest = {
-        "latest_quarter": latest,
-        "quarters": quarters,
-        "generated_at": datetime.now().isoformat(),
-        "files": sorted([f.name for f in DATA_DIR.glob("*.parquet")]),
-    }
-    (DATA_DIR / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False)
-    )
+    write_manifest(latest, quarters)
 
     elapsed = time.time() - start
     n_files = len(list(DATA_DIR.glob("*.parquet")))
