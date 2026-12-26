@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
 import { capToolResult, checkHistory, MAX_ASSISTANT_CHARS, MAX_HISTORY_CHARS, MAX_TOOL_RESULT_CHARS, runAgent } from "@/lib/assistente/agent";
-import { RESERVE_USD } from "@/lib/assistente/limits";
+import { costUsd, RESERVE_USD } from "@/lib/assistente/limits";
 import type { SqlRunner } from "@/lib/assistente/sql";
 import type { AssistantConfig, ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -196,8 +196,29 @@ describe("runAgent", () => {
       },
     } as unknown as Anthropic;
     const { out } = await run(client, [userTurn("oi")], ac.signal);
-    assert.ok(out.usage.input > 100);
+    assert.ok(out.usage.cacheWrite > 100);
     assert.equal(out.usage.output, 4096);
+  });
+
+  const failing = (err: Error) =>
+    ({ messages: { stream: () => ({ on() {}, finalMessage: async () => { throw err; } }) } }) as unknown as Anthropic;
+
+  test("charges a call cut by the network before the first event, at least one token per byte", async () => {
+    const emoji = "\u{1F600}".repeat(1000); // 4 bytes each
+    const { out } = await run(failing(new Error("socket hang up")), [userTurn(emoji)]);
+    assert.ok(out.error);
+    assert.ok(out.usage.cacheWrite >= 4000);
+    assert.equal(out.usage.output, 4096);
+  });
+
+  test("caps the estimated input of a cut call at the reservation", async () => {
+    const { out } = await run(failing(new Error("socket hang up")), [userTurn("\u0001".repeat(99_000))]); // 6 bytes each once escaped
+    assert.ok(costUsd({ ...out.usage, output: 0 }, config.pricing) <= RESERVE_USD);
+  });
+
+  test("charges nothing when the API refuses the call", async () => {
+    const { out } = await run(failing(Object.assign(new Error("overloaded"), { status: 529 })), [userTurn("oi")]);
+    assert.deepEqual(out.usage, { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 });
   });
 
   test("returns partial usage and sqls when a later call throws", async () => {

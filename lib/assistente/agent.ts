@@ -117,10 +117,12 @@ export async function runAgent(args: {
     await loop();
   } catch (err) {
     // The stream reports output tokens only at the end, so an interrupted call is charged at its ceiling;
-    // aborted before the first event, not even the input is known and it is estimated from the request size.
+    // cut before the first event (abort or network), not even the input is known and its upper bound is charged.
+    // Only an HTTP status proves that the API refused the call, so nothing was billed.
     const partial = inflight?.currentMessage?.usage;
-    if (inflight && (partial || signal?.aborted)) {
-      addUsage({ ...(partial ?? { input_tokens: inflightInput }), output_tokens: MAX_OUTPUT_TOKENS } as ApiUsage);
+    const refused = typeof (err as { status?: unknown } | null)?.status === "number";
+    if (inflight && (partial || !refused)) {
+      addUsage({ ...(partial ?? { cache_creation_input_tokens: inflightInput }), output_tokens: MAX_OUTPUT_TOKENS });
     }
     if (!signal?.aborted) return { usage, sqls, toolCalls, error: err };
   }
@@ -164,7 +166,11 @@ export async function runAgent(args: {
       emit({ type: "text", delta });
     });
     inflight = stream;
-    inflightInput = Math.ceil(JSON.stringify([system, TOOLS, messages]).length / 3); // ~3 chars per token
+    // A token is at least one byte. Capped at the reservation, so odd text cannot inflate the shared budget either.
+    inflightInput = Math.min(
+      Buffer.byteLength(JSON.stringify([system, TOOLS, messages])),
+      Math.floor((RESERVE_USD * 1_000_000) / config.pricing.cacheWritePerMTok),
+    );
     const msg = await stream.finalMessage();
     inflight = undefined;
     addUsage(msg.usage);
