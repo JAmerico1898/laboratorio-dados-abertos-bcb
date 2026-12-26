@@ -157,7 +157,7 @@ describe("runAgent", () => {
     assert.equal(out.usage.input, 10);
   });
 
-  test("counts usage of a call aborted mid-stream", async () => {
+  test("charges a call aborted mid-stream at its output ceiling", async () => {
     const ac = new AbortController();
     const client = {
       messages: {
@@ -176,7 +176,28 @@ describe("runAgent", () => {
     } as unknown as Anthropic;
     const { out } = await run(client, [userTurn("oi")], ac.signal);
     assert.equal(out.aborted, true);
-    assert.deepEqual(out.usage, { input: 50, output: 7, cacheWrite: 0, cacheRead: 30 });
+    assert.deepEqual(out.usage, { input: 50, output: 4096, cacheWrite: 0, cacheRead: 30 });
+  });
+
+  test("charges a call aborted before the first event", async () => {
+    const ac = new AbortController();
+    const client = {
+      messages: {
+        stream() {
+          const s = {
+            on: () => s,
+            async finalMessage() {
+              ac.abort();
+              throw new Error("aborted");
+            },
+          };
+          return s;
+        },
+      },
+    } as unknown as Anthropic;
+    const { out } = await run(client, [userTurn("oi")], ac.signal);
+    assert.ok(out.usage.input > 100);
+    assert.equal(out.usage.output, 4096);
   });
 
   test("returns partial usage and sqls when a later call throws", async () => {
