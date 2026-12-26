@@ -166,7 +166,11 @@ export async function runAgent(args: {
       emit({ type: "text", delta });
     });
     inflight = stream;
-    inflightInput = Buffer.byteLength(JSON.stringify([system, TOOLS, messages])); // a token is at least one byte
+    // A token is at least one byte. Capped at the reservation, so odd text cannot inflate the shared budget either.
+    inflightInput = Math.min(
+      Buffer.byteLength(JSON.stringify([system, TOOLS, messages])),
+      Math.floor((RESERVE_USD * 1_000_000) / config.pricing.cacheWritePerMTok),
+    );
     const msg = await stream.finalMessage();
     inflight = undefined;
     addUsage(msg.usage);

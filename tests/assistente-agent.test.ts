@@ -2,7 +2,7 @@ import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
 import { capToolResult, checkHistory, MAX_ASSISTANT_CHARS, MAX_HISTORY_CHARS, MAX_TOOL_RESULT_CHARS, runAgent } from "@/lib/assistente/agent";
-import { RESERVE_USD } from "@/lib/assistente/limits";
+import { costUsd, RESERVE_USD } from "@/lib/assistente/limits";
 import type { SqlRunner } from "@/lib/assistente/sql";
 import type { AssistantConfig, ChatTurn, StreamEvent } from "@/lib/assistente/types";
 
@@ -209,6 +209,11 @@ describe("runAgent", () => {
     assert.ok(out.error);
     assert.ok(out.usage.cacheWrite >= 4000);
     assert.equal(out.usage.output, 4096);
+  });
+
+  test("caps the estimated input of a cut call at the reservation", async () => {
+    const { out } = await run(failing(new Error("socket hang up")), [userTurn("\u0001".repeat(99_000))]); // 6 bytes each once escaped
+    assert.ok(costUsd({ ...out.usage, output: 0 }, config.pricing) <= RESERVE_USD);
   });
 
   test("charges nothing when the API refuses the call", async () => {
