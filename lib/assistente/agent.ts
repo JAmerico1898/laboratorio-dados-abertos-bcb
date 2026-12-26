@@ -90,6 +90,7 @@ export async function runAgent(args: {
   let toolCalls = 0;
   // The call currently streaming: billed even if it never finishes (abort or error).
   let inflight: { currentMessage?: { usage?: ApiUsage } } | undefined;
+  let inflightInput = 0;
   const addUsage = (u: ApiUsage | undefined) => {
     usage.input += u?.input_tokens ?? 0;
     usage.output += u?.output_tokens ?? 0;
@@ -115,7 +116,12 @@ export async function runAgent(args: {
   try {
     await loop();
   } catch (err) {
-    addUsage(inflight?.currentMessage?.usage);
+    // The stream reports output tokens only at the end, so an interrupted call is charged at its ceiling;
+    // aborted before the first event, not even the input is known and it is estimated from the request size.
+    const partial = inflight?.currentMessage?.usage;
+    if (inflight && (partial || signal?.aborted)) {
+      addUsage({ ...(partial ?? { input_tokens: inflightInput }), output_tokens: MAX_OUTPUT_TOKENS } as ApiUsage);
+    }
     if (!signal?.aborted) return { usage, sqls, toolCalls, error: err };
   }
   return { usage, sqls, toolCalls, ...(signal?.aborted ? { aborted: true } : {}) };
@@ -158,6 +164,7 @@ export async function runAgent(args: {
       emit({ type: "text", delta });
     });
     inflight = stream;
+    inflightInput = Math.ceil(JSON.stringify([system, TOOLS, messages]).length / 3); // ~3 chars per token
     const msg = await stream.finalMessage();
     inflight = undefined;
     addUsage(msg.usage);
