@@ -196,8 +196,24 @@ describe("runAgent", () => {
       },
     } as unknown as Anthropic;
     const { out } = await run(client, [userTurn("oi")], ac.signal);
-    assert.ok(out.usage.input > 100);
+    assert.ok(out.usage.cacheWrite > 100);
     assert.equal(out.usage.output, 4096);
+  });
+
+  const failing = (err: Error) =>
+    ({ messages: { stream: () => ({ on() {}, finalMessage: async () => { throw err; } }) } }) as unknown as Anthropic;
+
+  test("charges a call cut by the network before the first event, at least one token per byte", async () => {
+    const emoji = "\u{1F600}".repeat(1000); // 4 bytes each
+    const { out } = await run(failing(new Error("socket hang up")), [userTurn(emoji)]);
+    assert.ok(out.error);
+    assert.ok(out.usage.cacheWrite >= 4000);
+    assert.equal(out.usage.output, 4096);
+  });
+
+  test("charges nothing when the API refuses the call", async () => {
+    const { out } = await run(failing(Object.assign(new Error("overloaded"), { status: 529 })), [userTurn("oi")]);
+    assert.deepEqual(out.usage, { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 });
   });
 
   test("returns partial usage and sqls when a later call throws", async () => {
